@@ -1,123 +1,260 @@
-# Data Science Project Template
+# Job Satisfaction in Switzerland (2004–2024)
 
-**Group Name:** [Your Group Name]  
-**Authors:** Author 1, Author 2, Author 3
+- **Module:** Data Science Methods for Management
+- **Institution:** HEC Lausanne, University of Lausanne
+- **Dataset:** Swiss Household Panel (SHP)
+- **Study period:** 2004–2024
+- **Group name:** To be confirmed
+- **Authors:** To be confirmed
 
-The project template was initially developed by [Ilia Azizi](https://iliaazizi.com/) with [main source here](https://github.com/Unco3892/datascience-template).
+## 1. Project Overview
 
-We use [Quarto](https://quarto.org/) for the template, which starts from a single `report.qmd` file and can give several outputs:
+This project investigates differences and changes in job satisfaction
+in Switzerland using 21 annual waves of the Swiss Household Panel.
 
-- 🌐 HTML report called `report.html`
-- 📑 PDF report called `report.pdf`
-- 📝 Microsoft Word report called `report.docx` (you can also directly edit this instead of the `report.qmd`)
+The analysis focuses on three complementary perspectives:
 
+- Occupational, demographic and employment-related differences.
+- Developments in job satisfaction over time and around economic events.
+- Within-person changes in job satisfaction and employment characteristics.
 
-![How Quarto Works](report/images/qmd-how-it-works.png)
+The project incorporates financial circumstances, education, working
+conditions, employment security and longitudinal information to support
+a more comprehensive investigation of job satisfaction.
 
-⚠️<ins>**Please read the current file (`README.md`) very carefully!**</ins>⚠️
+Statistical relationships are interpreted as associations rather
+than evidence of causality.
 
-## Quick Start
+## 2. Data Sources
 
-### Installation
+The project uses the following Swiss Household Panel resources:
 
-1. **Install Anaconda** (if not already installed)
-   - Download from [anaconda.com](https://www.anaconda.com/download)
-   - Follow installation instructions for your OS
+- Annual individual datasets.
+- Annual household datasets.
+- Supplementary longitudinal personal income data.
+- Supplementary longitudinal household income data.
+- Official SHP documentation and survey weights.
 
-2. **Install Quarto**
-   - Download from [quarto.org](https://quarto.org/docs/get-started/)
-   - Verify: `quarto --version`
-   - **Troubleshooting:** Run `quarto check` to diagnose installation issues
+The original SHP datasets must be obtained through authorised access.
 
-3. **Install TinyTeX** (required for PDF output)
-   ```bash
-   quarto install tinytex
-   ```
-   - See [Quarto PDF documentation](https://quarto.org/docs/output-formats/pdf-engine.html) for details
+The current preparation notebook expects the SHP files under:
 
-4. **Set up project environment**
-   ```bash
-   # Clone your repository
-   git clone <your-repo-url>
-   cd dsas_template
+    ~/Documents/swissubase_932_12_0/
 
-   # Create conda environment with required packages
-   conda create -n dsas_project python=3.11
-   conda activate dsas_project
-   pip install -r requirements.txt
-   ```
+The annual SAS datasets are located under:
 
-   **Setting up conda with Quarto:** See [this guide](https://thedatasavvycorner.com/blogs/08-quarto-conda-env) for detailed instructions on configuring Quarto to work with your conda environment.
+    Data_SAS/SHP-Data-W1-W26-SAS/
 
-### Render the Report
+The supplementary income files are located automatically within
+the SHP root directory.
+
+If the datasets are stored elsewhere, adjust the relevant file paths
+in the data preparation notebook.
+
+## 3. Project Structure
+
+    .
+    ├── 01_data_preparation.ipynb
+    ├── 02_exploratory_analysis.ipynb
+    ├── 03_statistical_analysis.ipynb
+    ├── data/
+    │   └── processed/
+    │       ├── full_dataset.csv
+    │       ├── employed_sample.csv
+    │       ├── analysis_sample.csv
+    │       └── longitudinal_sample.csv
+    ├── report/
+    │   ├── sections/
+    │   ├── images/
+    │   ├── report.qmd
+    │   └── references.bib
+    ├── src/
+    │   └── project_setup.py
+    ├── requirements.txt
+    ├── .gitignore
+    └── README.md
+
+The processed datasets are generated locally and are not
+distributed through GitHub.
+
+## 4. Analytical Notebooks
+
+### 01 — Data Preparation
+
+`01_data_preparation.ipynb`
+
+- Raw data loading and exploration.
+- Variable selection, cleaning and harmonisation.
+- Individual and household dataset merging.
+- Supplementary income integration.
+- Inflation adjustment and derived financial variables.
+- Construction of longitudinal variables.
+- Analytical sample selection.
+- Survey weight integration.
+- Dataset export and validation.
+
+### 02 — Exploratory Data Analysis
+
+`02_exploratory_analysis.ipynb`
+
+- Job satisfaction distributions.
+- Occupational and demographic differences.
+- Employment characteristics.
+- Temporal developments.
+- Economic event exploration.
+- Investigation of explanatory relationships.
+
+### 03 — Statistical Analysis
+
+`03_statistical_analysis.ipynb`
+
+- Statistical hypothesis testing.
+- Regression analysis.
+- Occupational and demographic differences.
+- Economic period comparisons.
+- Occupational and economic period interactions.
+
+The exploratory and statistical notebooks load the required
+processed datasets directly and do not require the raw SHP
+datasets to be processed again.
+
+## 5. Processed Datasets
+
+The preparation notebook generates four analytical datasets:
+
+| Dataset | Observations | Unique respondents | Variables | Period |
+|---|---:|---:|---:|---|
+| Full dataset | 305,462 | 45,632 | 95 | 2004–2024 |
+| Employed sample | 124,769 | 22,265 | 95 | 2004–2024 |
+| Analysis sample | 124,766 | 22,263 | 95 | 2004–2024 |
+| Longitudinal sample | 93,444 | 16,079 | 95 | 2005–2024 |
+
+The unit of observation is an individual in a specific survey
+year, uniquely identified by `IDPERS` and `YEAR`.
+
+The longitudinal sample contains eligible consecutive-year
+observations for within-person comparisons.
+
+All four datasets passed structural and export validation,
+with no duplicate respondent-year combinations.
+
+## 6. Installation and Environment
+
+### Prerequisites
+
+- Anaconda or Miniconda.
+- Python 3.12.
+- Quarto.
+- A Jupyter-compatible notebook editor, such as VS Code.
+
+### Create the Python environment
+
+From the project root:
+
+```bash
+conda create -n shp-project python=3.12
+conda activate shp-project
+pip install -r requirements.txt
+```
+
+If the environment already exists, activate it directly:
+
+```bash
+conda activate shp-project
+```
+
+### Install Quarto
+
+Download Quarto from:
+
+https://quarto.org/docs/get-started/
+
+Verify the installation:
+
+```bash
+quarto --version
+quarto check
+```
+
+TinyTeX is optional and is only required if PDF rendering
+is needed:
+
+```bash
+quarto install tinytex
+```
+
+## 7. Reproducing the Analysis
+
+1. Clone the project repository.
+2. Obtain authorised access to the required SHP datasets.
+3. Configure the original data paths if necessary.
+4. Activate the Python environment and install dependencies.
+5. Open the project root in VS Code or Jupyter.
+6. Run `01_data_preparation.ipynb` from a fresh kernel.
+7. Verify that all four analytical datasets are exported.
+8. Run `02_exploratory_analysis.ipynb` from a fresh kernel.
+9. Run `03_statistical_analysis.ipynb` from a fresh kernel.
+10. Render the Quarto report.
+
+Each notebook should execute independently.
+
+The exploratory and statistical notebooks can be rerun
+without repeating data preparation, provided that the
+required processed datasets are available and up to date.
+
+## 8. Quarto Report
+
+The academic report is organised into separate Quarto sections
+within `report/sections/`.
+
+The main report file is `report/report.qmd`, and bibliographic
+references are maintained in `report/references.bib`.
+
+To render the report, run the following from the project root:
 
 ```bash
 cd report
 quarto render report.qmd
 ```
 
-This generates HTML/PDF/DOCX files in the same directory.
+The generated output formats depend on the configuration
+of the Quarto report.
 
-## Project Structure
+The report template was initially developed by
+[Ilia Azizi](https://iliaazizi.com/).
 
-```
-.
-├── data/
-│   ├── raw/           # Original data (original data here, then do not modify!)
-│   └── processed/     # Cleaned data
-├── report/
-│   ├── sections/      # Report sections (.qmd files)
-│   ├── report.qmd     # Main report file
-│   └── references.bib # Bibliography
-├── src/               # Python modules
-└── requirements.txt   # Package dependencies
-```
+Original template:
 
-**Key rules:**
-- Never modify files in `data/raw/` (ensures reproducibility)
-- Use clear comments and docstrings in `src/`
-- Each section in `report/sections/` is a separate `.qmd` file
+https://github.com/Unco3892/datascience-template
 
-## Working with Conda Environments
+Quarto documentation:
 
-Conda manages Python environments to avoid package conflicts.
+https://quarto.org/
 
-**Basic commands:**
-```bash
-# Activate your project environment
-conda activate dsas_project
+![How Quarto Works](report/images/qmd-how-it-works.png)
 
-# Install additional packages
-pip install package_name
+## 9. Data Confidentiality
 
-# Deactivate when done
-conda deactivate
+The Swiss Household Panel microdata are subject to
+data access and distribution restrictions.
 
-# List all environments
-conda env list
-```
+- Original SHP datasets must not be committed to GitHub.
+- Processed respondent-level datasets must remain local.
+- Notebook outputs must be cleared before committing.
+- Credentials and personal information must not be published.
+- Original data files must not be modified.
 
-## Best Practices
+The repository distributes analytical code and documentation
+rather than restricted respondent-level data.
 
-- Set random seeds for reproducibility: `np.random.seed(42)`
-- Use version control (Git) and commit regularly
-- Write clear commit messages explaining what changed
-- Update `.gitignore` to exclude `.venv/` or `__pycache__/`
-- Document your code thoroughly
-- Never commit credentials or large data files
+## 10. Development and Reproducibility
 
-## Reproducibility Checklist
-
-Your project is reproducible if anyone can:
-
-1. Clone the repository
-2. Create conda environment: `conda create -n dsas_project python=3.11`
-3. Activate environment: `conda activate dsas_project`
-4. Install dependencies: `pip install -r requirements.txt`
-5. Render report: `quarto render report/report.qmd`
-
-All results should match exactly.
-
-## Need Help?
-
-- Ask during execise sessions.
+- Use Git for version control.
+- Write descriptive commit messages.
+- Document analytical decisions and cleaning procedures.
+- Use clear Python comments and Markdown explanations.
+- Validate datasets after substantial modifications.
+- Set random seeds where stochastic methods are used.
+- Verify notebook execution from fresh kernels.
+- Maintain consistency between notebooks and the Quarto report.
+- Review staged files before committing or pushing changes.
