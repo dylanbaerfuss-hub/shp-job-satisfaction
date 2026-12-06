@@ -1,0 +1,581 @@
+# Appendices {.unnumbered}
+
+The supplementary material documents the analytical pipeline and alternative specifications without interrupting the principal findings. All reported tables contain aggregate information only. The original notebooks accompany the report and remain the complete record of preparation and analysis.
+
+## Appendix A — Variable inventory and reproducibility {.unnumbered}
+
+The principal survey measures, their original codes and the derived analytical variables are described in the Data and Preparation chapter. @tbl-app-variable-inventory records every exported column, its storage type after CSV loading and its availability in the employed and longitudinal samples. Missingness is calculated separately for each sample because eligibility differs. Storage types are not equivalent to measurement scales; categorical codes stored as numbers must not be interpreted as continuous quantities.
+
+```{python}
+#| label: tbl-app-variable-inventory
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Complete inventory of the 95 prepared columns and their availability."
+# Report column metadata and aggregate missingness only.
+appendix_inventory = pd.DataFrame({
+    "Variable": full_dataset.columns,
+    "CSV type": [str(full_dataset[c].dtype) for c in full_dataset.columns],
+    "Employed missing (%)": [100 * employed_sample[c].isna().mean() for c in full_dataset.columns],
+    "Longitudinal missing (%)": [100 * longitudinal_sample[c].isna().mean() for c in full_dataset.columns]
+})
+display(appendix_inventory.style.hide(axis="index").format({
+    "Employed missing (%)": "{:.2f}", "Longitudinal missing (%)": "{:.2f}"
+}, na_rep="—"))
+```
+
+The full preparation source is supplied as `01_data_preparation.ipynb` in the repository root. @tbl-app-preparation-source identifies the relevant notebook sections so that each stage can be inspected directly. The preparation notebook must be run from the project root with authorised access to the SHP files. The report uses the resulting local CSV files rather than distributing respondent-level records.
+
+| Preparation task | Source notebook section |
+|---|---|
+| Initial source inspection and annual cleaning | Sections 1–4 |
+| Variable selection and harmonisation | Sections 5.1–5.5 |
+| Supplementary income integration | Section 5.6 |
+| Derived analytical variables | Section 5.7 |
+| Consecutive-year construction | Section 5.8 |
+| Sample selection and composition | Sections 5.9–5.10 |
+| Cross-sectional survey weights | Section 5.11 |
+| Export and structural checks | Section 6 |
+
+: Preparation stages and corresponding source notebook sections. {#tbl-app-preparation-source}
+
+The accompanying `02_exploratory_analysis.ipynb` and `03_statistical_analysis.ipynb` preserve the full analytical source, including supplementary outputs not reproduced in the main text. See `README.md` for environment setup and execution order. No raw or processed microdata are included in the source submission.
+
+## Appendix B — Supplementary exploratory evidence {.unnumbered}
+
+### Occupational support and annual coverage {.unnumbered}
+
+The number of observations supporting a group mean varies across occupational categories and survey years. @tbl-app-occupation-coverage gives the minimum and maximum annual support and total number of observations in each civilian occupational group. These are respondent-year counts rather than independent respondent counts. The table complements the occupation comparisons in the EDA and motivates caution when interpreting smaller groups.
+
+```{python}
+#| label: tbl-app-occupation-coverage
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Annual sample support across civilian occupational groups, 2004–2024."
+appendix_occ_year = (employed_sample.loc[employed_sample["OCCUPATION"].isin(range(1, 10))]
+    .groupby(["OCCUPATION", "YEAR"])["JOB_SATISFACTION"].count())
+appendix_occ_support = appendix_occ_year.groupby(level=0).agg(["min", "max", "sum", "size"])
+appendix_occ_support.columns = ["Minimum annual N", "Maximum annual N", "Total N", "Years observed"]
+appendix_occ_support.index = appendix_occ_support.index.map(STAT_OCCUPATION_LABELS)
+appendix_occ_support.index.name = "Occupation"
+display(appendix_occ_support.style.format("{:,.0f}", na_rep="—"))
+```
+
+### Income measurement sensitivity {.unnumbered}
+
+The early-wave concentration of zero reported work income warrants attention. @tbl-app-income-coverage describes the availability of the real work-income measure and the share of zero values among observations with non-missing income. It is a measurement diagnostic, not an estimate of the prevalence of unpaid employment. The principal analysis retains the zero-income indicator, and the sensitivity models exclude early waves or restrict the sample to positive income. Changes in the income measure are not included in the primary longitudinal regression because the discrepancies have not been fully resolved.
+
+```{python}
+#| label: tbl-app-income-coverage
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Availability and zero values of real work income by survey year."
+appendix_income = employed_sample.groupby("YEAR")["WORK_INCOME_REAL"].agg(
+    Observations="size", Available="count", Zeros=lambda s: s.eq(0).sum())
+appendix_income["Missing (%)"] = 100 * (1 - appendix_income["Available"] / appendix_income["Observations"])
+appendix_income["Zero among available (%)"] = 100 * appendix_income["Zeros"] / appendix_income["Available"].replace(0, np.nan)
+display(appendix_income.style.format({
+    "Observations": "{:,.0f}", "Available": "{:,.0f}", "Zeros": "{:,.0f}",
+    "Missing (%)": "{:.2f}", "Zero among available (%)": "{:.2f}"
+}, na_rep="—"))
+```
+
+The coverage diagnostics clarify why the principal models use explicit sample restrictions and sensitivity checks. The next appendix examines whether the original, less extensive statistical specifications support the same broad conclusions.
+
+## Appendix C — Alternative statistical specifications {.unnumbered}
+
+The original statistical specifications are retained as complementary evidence. The following executable chunks reproduce cells 70–72 of the final statistical notebook using the same respondent-clustered estimation helpers as the principal analysis. The reference categories, samples and period boundaries are deliberately preserved rather than silently harmonised with the primary models.
+
+### Original demographic specification {.unnumbered}
+
+This regression uses categorical age groups and restricts household-reported activity to categories 1, 2, 3 and 5. The sample and reference occupation therefore differ from the expanded specifications. Differences in estimates cannot be attributed solely to the choice of age transformation. @tbl-app-legacy-70 summarises the joint tests.
+
+
+```{python}
+#| label: app-legacy-source-70
+#| output: false
+#| echo: false
+# Source: 03_statistical_analysis.ipynb, cell 70.
+# Reconstruct the original demographic analytical sample
+legacy_demographic_variables = [
+    "IDPERS",
+    "YEAR",
+    "JOB_SATISFACTION",
+    "OCCUPATION",
+    "AGE",
+    "SEX",
+    "REGION",
+    "EMPLOYMENT_STATUS"
+]
+
+legacy_demographic_sample = (
+    analysis_sample[legacy_demographic_variables]
+    .dropna()
+    .copy()
+)
+
+# Apply the original analytical restrictions
+legacy_demographic_sample = (
+    legacy_demographic_sample.loc[
+        legacy_demographic_sample["OCCUPATION"].isin(range(1, 10))
+        & legacy_demographic_sample["EMPLOYMENT_STATUS"].isin(
+            [1, 2, 3, 5]
+        )
+        & legacy_demographic_sample["SEX"].isin([1, 2])
+    ]
+    .copy()
+    .reset_index(drop=True)
+)
+
+# Reconstruct the original categorical age groups
+legacy_demographic_sample["AGE_GROUP"] = pd.cut(
+    legacy_demographic_sample["AGE"],
+    bins=[0, 24, 34, 44, 54, 64, np.inf],
+    labels=[
+        "Under 25",
+        "25–34",
+        "35–44",
+        "45–54",
+        "55–64",
+        "65+"
+    ],
+    include_lowest=True
+)
+
+# Retain the original model specification
+legacy_demographic_formula = (
+    "JOB_SATISFACTION ~ "
+    "C(OCCUPATION) + C(AGE_GROUP) + C(SEX) + "
+    "C(REGION) + C(EMPLOYMENT_STATUS) + C(YEAR)"
+)
+
+legacy_demographic_model = fit_clustered_model(
+    legacy_demographic_formula,
+    legacy_demographic_sample
+)
+
+# Report model information
+print("ORIGINAL DEMOGRAPHIC SPECIFICATION")
+print("=" * 70)
+
+display(
+    pd.DataFrame([
+        model_information(
+            legacy_demographic_model,
+            legacy_demographic_sample,
+            "Original categorical-age model"
+        )
+    ]).set_index("Model").round(5)
+)
+
+# Extract the estimated coefficients
+print("\nORIGINAL DEMOGRAPHIC COEFFICIENTS")
+
+display(
+    coefficient_table(
+        legacy_demographic_model
+    ).round(5)
+)
+
+# Reproduce the original joint significance tests
+legacy_demographic_tests = []
+
+for variable in [
+    "OCCUPATION",
+    "AGE_GROUP",
+    "SEX",
+    "REGION",
+    "EMPLOYMENT_STATUS"
+]:
+
+    terms = [
+        term
+        for term in legacy_demographic_model.params.index
+        if term.startswith(f"C({variable})[")
+    ]
+
+    legacy_demographic_tests.append({
+        "Variable": variable,
+        **joint_wald_test(
+            legacy_demographic_model,
+            terms
+        )
+    })
+
+legacy_demographic_joint_tests = pd.DataFrame(
+    legacy_demographic_tests
+).set_index("Variable")
+
+# Adjust the five joint comparisons
+legacy_demographic_joint_tests[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_demographic_joint_tests["P-value"],
+    method="holm"
+)[1]
+
+print("\nORIGINAL DEMOGRAPHIC JOINT TESTS")
+
+display(
+    legacy_demographic_joint_tests.round(6)
+)
+
+# Validate reproduction of the original sample
+assert len(legacy_demographic_sample) == 104526
+
+assert legacy_demographic_sample[
+    "IDPERS"
+].nunique() == 18363
+
+assert legacy_demographic_model.model.rank == len(
+    legacy_demographic_model.params
+)
+
+assert int(legacy_demographic_model.nobs) == len(
+    legacy_demographic_sample
+)
+
+print(
+    "\nPASS: Original demographic specification preserved."
+)
+```
+
+```{python}
+#| label: tbl-app-legacy-70
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Joint tests in the original demographic specification."
+display(format_stat_report_table(legacy_demographic_joint_tests))
+```
+
+The original specification contains 104,526 observations from 18,363 respondents and explains approximately 3.91% of satisfaction variation. Occupation, age group, sex, residence region and household activity remain jointly significant after Holm adjustment. This supports the existence of demographic and occupational associations but does not establish causal effects.
+
+### Original aggregate event comparisons {.unnumbered}
+
+The original three-year regressions compare event and subsequent years separately against the pre-event year, without restricting the sample to the same respondents in all three years. They complement, rather than replace, the matched and balanced analyses. @tbl-app-legacy-71 presents the six contrasts.
+
+
+```{python}
+#| label: app-legacy-source-71
+#| output: false
+#| echo: false
+# Source: 03_statistical_analysis.ipynb, cell 71.
+# Preserve the original aggregate economic event comparisons
+legacy_event_windows = {
+    "Financial crisis": 2009,
+    "Swiss franc shock": 2015,
+    "COVID-19": 2020
+}
+
+legacy_aggregate_event_models = {}
+legacy_aggregate_event_results = []
+
+for event_name, event_year in legacy_event_windows.items():
+
+    # Select the original three-year event sample
+    legacy_event_sample = (
+        analysis_sample.loc[
+            analysis_sample["YEAR"].isin([
+                event_year - 1,
+                event_year,
+                event_year + 1
+            ]),
+            ["IDPERS", "YEAR", "JOB_SATISFACTION"]
+        ]
+        .dropna()
+        .copy()
+        .reset_index(drop=True)
+    )
+
+    # Define the pre-event year as the reference
+    legacy_event_sample["STAT_LEGACY_EVENT_PERIOD"] = (
+        pd.Categorical(
+            legacy_event_sample["YEAR"].map({
+                event_year - 1: "Before",
+                event_year: "During",
+                event_year + 1: "After"
+            }),
+            categories=["Before", "During", "After"]
+        )
+    )
+
+    # Estimate the aggregate event comparison
+    legacy_event_model = fit_clustered_model(
+        "JOB_SATISFACTION ~ "
+        "C(STAT_LEGACY_EVENT_PERIOD, "
+        "Treatment(reference='Before'))",
+        legacy_event_sample
+    )
+
+    legacy_aggregate_event_models[event_name] = (
+        legacy_event_model
+    )
+
+    # Extract comparisons relative to the pre-event year
+    table = coefficient_table(legacy_event_model)
+
+    for term in table.index:
+
+        if term == "Intercept":
+            continue
+
+        period = term.rsplit("[T.", 1)[1].rstrip("]")
+
+        legacy_aggregate_event_results.append({
+            "Event": event_name,
+            "Comparison": f"{period} versus before",
+            "Observations": len(legacy_event_sample),
+            "Unique individuals": (
+                legacy_event_sample["IDPERS"].nunique()
+            ),
+            **table.loc[term].to_dict()
+        })
+
+    assert legacy_event_model.model.rank == len(
+        legacy_event_model.params
+    )
+
+    assert int(legacy_event_model.nobs) == len(
+        legacy_event_sample
+    )
+
+    # Verify that coefficients reproduce observed mean differences
+    event_means = legacy_event_sample.groupby(
+        "STAT_LEGACY_EVENT_PERIOD",
+        observed=True
+    )["JOB_SATISFACTION"].mean()
+
+    for term in table.index:
+
+        if term == "Intercept":
+            continue
+
+        period = term.rsplit("[T.", 1)[1].rstrip("]")
+
+        assert np.isclose(
+            legacy_event_model.params[term],
+            event_means.loc[period]
+            - event_means.loc["Before"]
+        )
+
+# Construct the comparative reporting table
+legacy_aggregate_event_summary = pd.DataFrame(
+    legacy_aggregate_event_results
+)
+
+# Correct for the six aggregate event comparisons
+legacy_aggregate_event_summary[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_aggregate_event_summary["P-value"],
+    method="holm"
+)[1]
+
+print("ORIGINAL AGGREGATE ECONOMIC EVENT COMPARISONS")
+print("=" * 75)
+
+display(
+    legacy_aggregate_event_summary.round(5)
+)
+
+assert len(legacy_aggregate_event_summary) == 6
+
+print(
+    "\nPASS: Original aggregate event comparisons preserved."
+)
+```
+
+```{python}
+#| label: tbl-app-legacy-71
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Original aggregate event comparisons, with Holm adjustment across six contrasts."
+display(format_stat_report_table(legacy_aggregate_event_summary))
+```
+
+The financial crisis comparisons do not survive Holm adjustment; the 2010 contrast has an unadjusted p-value of approximately 0.026 but an adjusted value of approximately 0.078. Both franc-shock contrasts and the 2020 increase remain significant, while the 2021 contrast does not. These are aggregate associations, sensitive to changing membership.
+
+### Original occupational period interaction {.unnumbered}
+
+This model retains managers as the occupational reference and the original 2004–2008, 2009–2014, 2015–2019 and 2020–2024 period boundaries. Unlike the principal adjusted model, it does not include the expanded employment characteristics or year indicators. @tbl-app-legacy-72 compares the original and principal specifications.
+
+
+```{python}
+#| label: app-legacy-source-72
+#| output: false
+#| echo: false
+# Source: 03_statistical_analysis.ipynb, cell 72.
+# Reconstruct the original occupational interaction sample
+legacy_period_sample = (
+    analysis_sample[
+        [
+            "IDPERS",
+            "YEAR",
+            "OCCUPATION",
+            "JOB_SATISFACTION"
+        ]
+    ]
+    .dropna()
+    .copy()
+)
+
+legacy_period_sample = (
+    legacy_period_sample.loc[
+        legacy_period_sample["OCCUPATION"].isin(range(1, 10))
+    ]
+    .copy()
+    .reset_index(drop=True)
+)
+
+legacy_period_sample["OCCUPATION"] = (
+    legacy_period_sample["OCCUPATION"].astype(int)
+)
+
+# Preserve the original economic period boundaries
+legacy_period_sample["ECONOMIC_PERIOD"] = pd.cut(
+    legacy_period_sample["YEAR"],
+    bins=[2003, 2008, 2014, 2019, 2024],
+    labels=[
+        "2004–2008",
+        "2009–2014",
+        "2015–2019",
+        "2020–2024"
+    ]
+)
+
+# Estimate the original interaction specification
+legacy_period_model = fit_clustered_model(
+    "JOB_SATISFACTION ~ "
+    "C(OCCUPATION) * C(ECONOMIC_PERIOD)",
+    legacy_period_sample
+)
+
+# Identify the original interaction coefficients
+legacy_interaction_terms = [
+    term
+    for term in legacy_period_model.params.index
+    if ":" in term
+]
+
+assert len(legacy_interaction_terms) == 24
+
+# Reproduce the original joint interaction test
+legacy_period_joint_test = joint_wald_test(
+    legacy_period_model,
+    legacy_interaction_terms
+)
+
+print("ORIGINAL OCCUPATIONAL PERIOD INTERACTION MODEL")
+print("=" * 75)
+
+display(
+    pd.DataFrame([
+        model_information(
+            legacy_period_model,
+            legacy_period_sample,
+            "Original occupation-period model"
+        )
+    ]).set_index("Model").round(5)
+)
+
+print("\nORIGINAL JOINT INTERACTION TEST")
+
+display(
+    pd.DataFrame(
+        [legacy_period_joint_test]
+    ).round(6)
+)
+
+# Extract the original interaction estimates
+legacy_period_coefficients = coefficient_table(
+    legacy_period_model
+).loc[legacy_interaction_terms].copy()
+
+# Apply Holm correction across the 24 interaction comparisons
+legacy_period_coefficients[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_period_coefficients["P-value"],
+    method="holm"
+)[1]
+
+print("\nORIGINAL INTERACTION COEFFICIENTS")
+
+display(
+    legacy_period_coefficients.round(5)
+)
+
+print("\nSIGNIFICANT INTERACTIONS AFTER HOLM ADJUSTMENT")
+
+display(
+    legacy_period_coefficients.loc[
+        legacy_period_coefficients[
+            "Holm-adjusted P-value"
+        ].lt(0.05)
+    ].round(5)
+)
+
+# Compare the original and expanded joint tests
+legacy_period_comparison = pd.DataFrame([
+
+    {
+        "Model": "Original interaction specification",
+        "Observations": int(legacy_period_model.nobs),
+        "R-squared": legacy_period_model.rsquared,
+        **legacy_period_joint_test
+    },
+
+    {
+        "Model": "Expanded adjusted P1 specification",
+        "Observations": int(period_interaction_model.nobs),
+        "R-squared": period_interaction_model.rsquared,
+        **joint_wald_test(
+            period_interaction_model,
+            list(period_interaction_terms.values())
+        )
+    }
+
+]).set_index("Model")
+
+print("\nORIGINAL VERSUS EXPANDED INTERACTION MODELS")
+
+display(
+    legacy_period_comparison.round(6)
+)
+
+# Validate the original analytical sample
+assert len(legacy_period_sample) == 124635
+
+assert legacy_period_sample["IDPERS"].nunique() == 22242
+
+assert legacy_period_model.model.rank == len(
+    legacy_period_model.params
+)
+
+assert int(legacy_period_model.nobs) == len(
+    legacy_period_sample
+)
+
+print(
+    "\nPASS: Original occupational period specification preserved."
+)
+```
+
+```{python}
+#| label: tbl-app-legacy-72
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Comparison of the original occupational period model with the principal specification."
+display(format_stat_report_table(legacy_period_comparison))
+```
+
+The original interaction model is jointly significant (Wald chi-square = 45.88, 24 degrees of freedom, p = 0.0046). None of its individual interaction estimates survives Holm adjustment. Together with the principal model, this supports a cautious distinction between evidence of collective variation in occupational gaps and evidence of specific occupation-period changes.
+
+
+The alternative specifications provide complementary evidence, but agreement between models does not by itself establish their adequacy. The final appendix therefore documents the computational checks that underpin the estimates.
+
+## Appendix D — Supplementary model diagnostics {.unnumbered}
+
+The main chapter reports the residual distributions and substantive implications of the diagnostic checks. For completeness, @tbl-app-model-integrity reports the structural integrity of the registered statistical specifications. Full-rank design matrices and finite coefficient estimates are necessary computational checks, but they do not establish that a model is correctly specified or causally identified.
+
+```{python}
+#| label: tbl-app-model-integrity
+#| code-summary: "View supplementary table code"
+#| tbl-cap: "Structural validation of the registered regression specifications."
+display(format_stat_report_table(final_model_integrity))
+```
+
+The detailed notebook also documents the alternative income restrictions, working-age and working-hours restrictions, survey-weighted models, baseline satisfaction adjustments and the exclusion of the 2020 transition. These sensitivity analyses are included to assess the dependence of findings on methodological choices, not to select the specification with the smallest p-value. The absence of a large variance inflation factor does not eliminate omitted-variable bias, and respondent-clustered standard errors do not account for every feature of the SHP survey design. The conclusions remain conditional on the available measures and selected analytical samples.

@@ -4,8 +4,7 @@
 - **Institution:** HEC Lausanne, University of Lausanne
 - **Dataset:** Swiss Household Panel (SHP)
 - **Study period:** 2004–2024
-- **Group name:** To be confirmed
-- **Authors:** To be confirmed
+- **Group name:** AC
 
 ## 1. Project Overview
 
@@ -65,6 +64,13 @@ in the data preparation notebook.
     │       └── longitudinal_sample.csv
     ├── report/
     │   ├── sections/
+    │   │   ├── _introduction.qmd
+    │   │   ├── _data.qmd
+    │   │   ├── _eda.qmd
+    │   │   ├── _analysis.qmd
+    │   │   ├── _discussion.qmd
+    │   │   ├── _conclusion.qmd
+    │   │   └── _appendix.qmd
     │   ├── images/
     │   ├── report.qmd
     │   └── references.bib
@@ -102,17 +108,20 @@ distributed through GitHub.
 - Employment characteristics.
 - Temporal developments.
 - Economic event exploration.
-- Investigation of explanatory relationships.
+- Investigation of financial circumstances, working conditions and employment security.
+- Weighted annual trends, changing sample composition and within-person comparisons.
+- Evidence-based selection of COVID-19 for deeper investigation.
 
 ### 03 — Statistical Analysis
 
 `03_statistical_analysis.ipynb`
 
-- Statistical hypothesis testing.
-- Regression analysis.
-- Occupational and demographic differences.
-- Economic period comparisons.
-- Occupational and economic period interactions.
+- Progressive pooled OLS regressions with respondent-clustered standard errors.
+- Common-sample comparisons and survey-weighted sensitivity checks.
+- Consecutive-year change-score regressions and employment transition models.
+- Balanced-panel COVID-19 analysis and comparative historical event models.
+- Adjusted occupation-by-period interactions and Holm multiple-comparison correction.
+- Model diagnostics, sensitivity analyses and supplementary original specifications.
 
 The exploratory and statistical notebooks load the required
 processed datasets directly and do not require the raw SHP
@@ -213,12 +222,28 @@ references are maintained in `report/references.bib`.
 To render the report, run the following from the project root:
 
 ```bash
+conda activate shp-project
+quarto check jupyter
 cd report
-quarto render report.qmd
+quarto render report.qmd --to html
 ```
 
-The generated output formats depend on the configuration
-of the Quarto report.
+The current report configuration generates `report/report.html` (relative to
+the project root), with embedded resources and Python code collapsed by default.
+The report re-estimates statistical models using the locally prepared datasets;
+rendering may take longer than opening the notebooks. Internet access may be
+needed to retrieve the APA citation style. The revised report must be rendered
+and inspected before it is treated as validated.
+
+The report contains the overview, related work, research questions, data and
+preparation, exploratory analysis, statistical methodology and analysis,
+findings and discussion, conclusion, references and appendices. All seven
+section files and the bibliography must accompany the main source.
+
+For the final Group AC submission, use the required names `final_AC.qmd`
+and `final_AC.html` and retain the supporting source files and preparation
+notebook. Confirm the permitted packaging method and final author list
+with the group before submission. Do not rename the development report yet.
 
 The report template was initially developed by
 [Ilia Azizi](https://iliaazizi.com/).
@@ -231,7 +256,7 @@ Quarto documentation:
 
 https://quarto.org/
 
-![How Quarto Works](report/images/qmd-how-it-works.png)
+Current course template: https://github.com/Elwin-Freudiger/project-template
 
 ## 9. Data Confidentiality
 
@@ -258,3 +283,6 @@ rather than restricted respondent-level data.
 - Verify notebook execution from fresh kernels.
 - Maintain consistency between notebooks and the Quarto report.
 - Review staged files before committing or pushing changes.
+- Inspect the compiled HTML for respondent-level data, identifiers, absolute local paths and unintended raw outputs before sharing or committing it.
+- Treat older PDF and Word exports as superseded; do not submit them as the final report.
+- Verify that citations, figures, tables and numerical findings resolve correctly in the final render.

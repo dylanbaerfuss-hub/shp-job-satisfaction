@@ -1,29 +1,60 @@
 ---
 title: "Job Satisfaction in Switzerland: Occupational Differences and Economic Events (2004–2024)"
 author:
+  - Amine Magouh
   - Dylan Baerfuss
   - Francesco Righini
+  - Guilherme Bastos
 institute: "HEC Lausanne, University of Lausanne"
-date: "2026-11-16"
+date: "2026-12-07"
 title-block-banner: "#0095C8"
+title-block-banner-color: "#FFFFFF"
 toc-location: right
 bibliography: references.bib
 csl: https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl
 format:
   html:
     toc: true
+    toc-depth: 3
+    theme: cosmo
+    mainfont: Arial
+    fontsize: 1rem
+    linestretch: 1.55
     number-sections: true
     html-math-method: katex
     embed-resources: true
     code-overflow: wrap
     code-fold: true
+    code-summary: "View Python code"
     code-tools: true
     echo: true
+    include-in-header:
+      text: |
+        <style>
+        :root { --bs-body-font-family: Arial, Helvetica, sans-serif; --bs-body-color: #171717; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #171717; }
+        main h1, main h2, main h3, main h4 { font-family: Arial, Helvetica, sans-serif; color: #173B59; line-height: 1.25; }
+        main h2 { margin-top: 2rem; }
+        main h3 { margin-top: 1.5rem; }
+        main p { margin-bottom: 0.9rem; }
+        #title-block-header .quarto-title-banner .title,
+        #title-block-header .quarto-title-banner .subtitle,
+        .quarto-title-banner h1.title,
+        .quarto-title-banner .subtitle { color: #ffffff !important; }
+        .quarto-title-banner .title { font-family: Arial, Helvetica, sans-serif; font-weight: 700; line-height: 1.2; }
+        .quarto-title-meta, #TOC, table, caption, figcaption, .figure-caption, .table-caption { font-family: Arial, Helvetica, sans-serif; }
+        table { font-size: 0.92rem; }
+        caption, figcaption, .figure-caption, .table-caption { color: #4b5563; font-size: 0.9rem; line-height: 1.4; }
+        details.code-fold { margin: 0.35rem 0 0.6rem; }
+        details.code-fold > summary { font-size: 0.85rem; color: #526171; }
+        pre, code { font-family: SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
+        </style>
 jupyter: python3
 execute:
   warning: false
+  error: false
 abstract: |
-  This project examines job satisfaction among employed people in Switzerland using 21 annual waves of the Swiss Household Panel (2004–2024). The employed sample contains 124,769 respondent-year observations. We investigate occupational and demographic differences, changes around the 2009 financial crisis, the 2015 Swiss franc shock and the 2020 COVID-19 pandemic, and whether occupational gaps vary across broader economic periods. Exploratory analysis and preliminary OLS regressions with respondent-clustered standard errors show that satisfaction differs across groups and years. The unweighted annual mean declined from 8.212 in 2004 to 7.815 in 2024, and occupation-by-period interactions are jointly significant. The results describe associations, not causal effects, and are subject to missingness, changing sample composition and survey-design limitations.
+  This study examines occupational differences and developments in job satisfaction among employed individuals in Switzerland using 21 annual waves of the Swiss Household Panel (2004–2024), comprising 124,769 respondent-year observations from 22,265 individuals. Exploratory analysis, progressive ordinary least squares regressions with respondent-clustered standard errors, survey-weighted sensitivity checks and consecutive-year change-score models distinguish between differences across workers and changes experienced by the same individuals. Unweighted annual mean satisfaction declined from 8.212 to 7.815 on a 0–10 scale. On a common modelling sample, adding financial circumstances, working conditions and employment security to demographic and activity controls increases explained variance from 4.0% to 13.2%. Perceived unemployment risk and work-life conflict are negatively associated with both satisfaction levels and individual changes. During 2020, aggregate satisfaction increased by 0.078 points while pairwise matched respondents experienced a decrease of 0.011 points, highlighting the importance of changing sample membership. Adjusted occupational differences vary jointly across economic periods, although no individual interaction remains significant after Holm correction. The findings underscore the value of combining employment characteristics with longitudinal evidence, while remaining subject to measurement, selection and survey-design limitations. The observational design does not establish causal effects.
 ---
 
 {{< include sections/_introduction.qmd >}}
@@ -34,9 +65,13 @@ abstract: |
 
 {{< include sections/_analysis.qmd >}}
 
+{{< include sections/_discussion.qmd >}}
+
 {{< include sections/_conclusion.qmd >}}
 
 # References {.unnumbered}
 
 ::: {#refs}
 :::
+
+{{< include sections/_appendices.qmd >}}
