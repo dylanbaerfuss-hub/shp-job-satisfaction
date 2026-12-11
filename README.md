@@ -56,6 +56,7 @@ in the data preparation notebook.
     ├── 01_data_preparation.ipynb
     ├── 02_exploratory_analysis.ipynb
     ├── 03_statistical_analysis.ipynb
+    ├── 04_dominance_clustering.ipynb
     ├── data/
     │   └── processed/
     │       ├── full_dataset.csv
@@ -75,7 +76,8 @@ in the data preparation notebook.
     │   ├── report.qmd
     │   └── references.bib
     ├── src/
-    │   └── project_setup.py
+    │   ├── project_setup.py
+    │   └── variable_weights.py
     ├── requirements.txt
     ├── .gitignore
     └── README.md
@@ -122,6 +124,15 @@ distributed through GitHub.
 - Balanced-panel COVID-19 analysis and comparative historical event models.
 - Adjusted occupation-by-period interactions and Holm multiple-comparison correction.
 - Model diagnostics, sensitivity analyses and supplementary original specifications.
+
+### 04 — Relative Importance and Satisfaction Profiles
+
+`04_dominance_clustering.ipynb`
+
+- Dominance analysis of the full model (M4): share of the explained variance of each variable group (uses `src/variable_weights.py`).
+- Weights of the job satisfaction facets in overall job satisfaction.
+- Ordered logit re-estimation of M4 as a robustness check.
+- k-means clustering of the satisfaction facets and description of the profiles.
 
 The exploratory and statistical notebooks load the required
 processed datasets directly and do not require the raw SHP
