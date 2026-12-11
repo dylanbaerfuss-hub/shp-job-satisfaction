@@ -27,7 +27,7 @@ The linked sources establish the scope of the study; the next step is to specify
 
 ## Variables and measurement
 
-The expanded preparation pipeline produces 95 columns, including original survey measures, harmonised identifiers, raw-code audit columns, financial transformations, longitudinal measures and weight indicators. These are not 95 independent explanatory variables: many are derived from the same underlying measures. The principal source variables are documented in @tbl-survey-variables. In the source codes, `yy` denotes the two-digit survey year.
+The expanded preparation pipeline produces 126 columns, including original survey measures, harmonised identifiers, raw-code audit columns, financial transformations, longitudinal measures and weight indicators. These are not 126 independent explanatory variables: many are derived from the same underlying measures. The principal source variables are documented in @tbl-survey-variables. In the source codes, `yy` denotes the two-digit survey year.
 
 | Harmonised variable | SHP source | Measurement and analytical purpose |
 |---|---|---|
@@ -98,7 +98,7 @@ analytical_samples = {
 }
 expected = [(305462, 45632), (124769, 22265), (124766, 22263), (93444, 16079)]
 for (name, frame), (n, persons) in zip(analytical_samples.items(), expected):
-    assert frame.shape == (n, 95), f"Unexpected dimensions: {name}"
+    assert frame.shape == (n, 126), f"Unexpected dimensions: {name}"
     assert frame["IDPERS"].nunique() == persons
     assert frame[["IDPERS", "YEAR"]].notna().all().all()
     assert not frame.duplicated(["IDPERS", "YEAR"]).any()

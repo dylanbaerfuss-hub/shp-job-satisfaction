@@ -89,7 +89,7 @@ def load_processed_sample(
     )
 
     # Validate dataset dimensions
-    assert df.shape == (expected_rows, 95), (
+    assert df.shape == (expected_rows, 126), (
         f"Unexpected shape: {filename}"
     )
 
