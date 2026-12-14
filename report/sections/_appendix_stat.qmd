@@ -1,0 +1,549 @@
+## Appendix C — Alternative statistical specifications {#sec-appendix-stat .unnumbered}
+
+```{python}
+#| label: stat-capture-on-appendix
+#| echo: false
+#| output: false
+capture_on()
+```
+
+The following supplementary analyses preserve relevant specifications developed during the initial statistical investigation.
+
+The specifications below come from the project update and are retained as sensitivity analyses; the combined models in @sec-rq11 replace the original progressive regressions.
+
+Three additional specifications are retained to examine methodological sensitivity:
+
+- A demographic regression using categorical age groups and a restricted employment arrangement sample.
+- Aggregate satisfaction comparisons around the three selected economic events.
+- An occupational interaction model using the original economic period classifications and a less extensively adjusted specification.
+
+These models complement rather than replace the principal statistical analysis.
+
+Differences in analytical samples, reference categories, period definitions and explanatory variables are considered when interpreting the results.
+
+Respondent-clustered standard errors are applied throughout.
+
+Holm adjustments are introduced for selected families of multiple comparisons.
+
+```{python}
+#| label: stat-a-demographic
+#| echo: false
+#| output: false
+# Source: 03_statistical_analysis.ipynb, cell 49.
+# Reconstruct the original demographic analytical sample
+legacy_demographic_variables = [
+    "IDPERS",
+    "YEAR",
+    "JOB_SATISFACTION",
+    "OCCUPATION",
+    "AGE",
+    "SEX",
+    "REGION",
+    "EMPLOYMENT_STATUS"
+]
+
+legacy_demographic_sample = (
+    analysis_sample[legacy_demographic_variables]
+    .dropna()
+    .copy()
+)
+
+# Apply the original analytical restrictions
+legacy_demographic_sample = (
+    legacy_demographic_sample.loc[
+        legacy_demographic_sample["OCCUPATION"].isin(range(1, 10))
+        & legacy_demographic_sample["EMPLOYMENT_STATUS"].isin(
+            [1, 2, 3, 5]
+        )
+        & legacy_demographic_sample["SEX"].isin([1, 2])
+    ]
+    .copy()
+    .reset_index(drop=True)
+)
+
+# Reconstruct the original categorical age groups
+legacy_demographic_sample["AGE_GROUP"] = pd.cut(
+    legacy_demographic_sample["AGE"],
+    bins=[0, 24, 34, 44, 54, 64, np.inf],
+    labels=[
+        "Under 25",
+        "25–34",
+        "35–44",
+        "45–54",
+        "55–64",
+        "65+"
+    ],
+    include_lowest=True
+)
+
+# Retain the original model specification
+legacy_demographic_formula = (
+    "JOB_SATISFACTION ~ "
+    "C(OCCUPATION) + C(AGE_GROUP) + C(SEX) + "
+    "C(REGION) + C(EMPLOYMENT_STATUS) + C(YEAR)"
+)
+
+legacy_demographic_model = fit_clustered_model(
+    legacy_demographic_formula,
+    legacy_demographic_sample
+)
+
+# Report model information
+print("ORIGINAL DEMOGRAPHIC SPECIFICATION")
+print("=" * 70)
+
+display(
+    pd.DataFrame([
+        model_information(
+            legacy_demographic_model,
+            legacy_demographic_sample,
+            "Original categorical-age model"
+        )
+    ]).set_index("Model").round(5)
+)
+
+# Extract the estimated coefficients
+print("\nORIGINAL DEMOGRAPHIC COEFFICIENTS")
+
+display(
+    coefficient_table(
+        legacy_demographic_model
+    ).round(5)
+)
+
+# Reproduce the original joint significance tests
+legacy_demographic_tests = []
+
+for variable in [
+    "OCCUPATION",
+    "AGE_GROUP",
+    "SEX",
+    "REGION",
+    "EMPLOYMENT_STATUS"
+]:
+
+    terms = [
+        term
+        for term in legacy_demographic_model.params.index
+        if term.startswith(f"C({variable})[")
+    ]
+
+    legacy_demographic_tests.append({
+        "Variable": variable,
+        **joint_wald_test(
+            legacy_demographic_model,
+            terms
+        )
+    })
+
+legacy_demographic_joint_tests = pd.DataFrame(
+    legacy_demographic_tests
+).set_index("Variable")
+
+# Adjust the five joint comparisons
+legacy_demographic_joint_tests[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_demographic_joint_tests["P-value"],
+    method="holm"
+)[1]
+
+print("\nORIGINAL DEMOGRAPHIC JOINT TESTS")
+
+display(
+    legacy_demographic_joint_tests.round(6)
+)
+
+# Validate reproduction of the original sample
+assert len(legacy_demographic_sample) == 104526
+
+assert legacy_demographic_sample[
+    "IDPERS"
+].nunique() == 18363
+
+assert legacy_demographic_model.model.rank == len(
+    legacy_demographic_model.params
+)
+
+assert int(legacy_demographic_model.nobs) == len(
+    legacy_demographic_sample
+)
+
+print(
+    "\nPASS: Original demographic specification preserved."
+)
+```
+
+```{python}
+#| label: tbl-appendix-demographic
+#| echo: false
+#| tbl-cap: "Original demographic specification with categorical age groups."
+show_table('ORIGINAL DEMOGRAPHIC SPECIFICATION')
+```
+
+```{python}
+#| label: stat-a-events
+#| echo: false
+#| output: false
+# Source: 03_statistical_analysis.ipynb, cell 50.
+# Preserve the original aggregate economic event comparisons
+legacy_event_windows = {
+    "Financial crisis": 2009,
+    "Swiss franc shock": 2015,
+    "COVID-19": 2020
+}
+
+legacy_aggregate_event_models = {}
+legacy_aggregate_event_results = []
+
+for event_name, event_year in legacy_event_windows.items():
+
+    # Select the original three-year event sample
+    legacy_event_sample = (
+        analysis_sample.loc[
+            analysis_sample["YEAR"].isin([
+                event_year - 1,
+                event_year,
+                event_year + 1
+            ]),
+            ["IDPERS", "YEAR", "JOB_SATISFACTION"]
+        ]
+        .dropna()
+        .copy()
+        .reset_index(drop=True)
+    )
+
+    # Define the pre-event year as the reference
+    legacy_event_sample["STAT_LEGACY_EVENT_PERIOD"] = (
+        pd.Categorical(
+            legacy_event_sample["YEAR"].map({
+                event_year - 1: "Before",
+                event_year: "During",
+                event_year + 1: "After"
+            }),
+            categories=["Before", "During", "After"]
+        )
+    )
+
+    # Estimate the aggregate event comparison
+    legacy_event_model = fit_clustered_model(
+        "JOB_SATISFACTION ~ "
+        "C(STAT_LEGACY_EVENT_PERIOD, "
+        "Treatment(reference='Before'))",
+        legacy_event_sample
+    )
+
+    legacy_aggregate_event_models[event_name] = (
+        legacy_event_model
+    )
+
+    # Extract comparisons relative to the pre-event year
+    table = coefficient_table(legacy_event_model)
+
+    for term in table.index:
+
+        if term == "Intercept":
+            continue
+
+        period = term.rsplit("[T.", 1)[1].rstrip("]")
+
+        legacy_aggregate_event_results.append({
+            "Event": event_name,
+            "Comparison": f"{period} versus before",
+            "Observations": len(legacy_event_sample),
+            "Unique individuals": (
+                legacy_event_sample["IDPERS"].nunique()
+            ),
+            **table.loc[term].to_dict()
+        })
+
+    assert legacy_event_model.model.rank == len(
+        legacy_event_model.params
+    )
+
+    assert int(legacy_event_model.nobs) == len(
+        legacy_event_sample
+    )
+
+    # Verify that coefficients reproduce observed mean differences
+    event_means = legacy_event_sample.groupby(
+        "STAT_LEGACY_EVENT_PERIOD",
+        observed=True
+    )["JOB_SATISFACTION"].mean()
+
+    for term in table.index:
+
+        if term == "Intercept":
+            continue
+
+        period = term.rsplit("[T.", 1)[1].rstrip("]")
+
+        assert np.isclose(
+            legacy_event_model.params[term],
+            event_means.loc[period]
+            - event_means.loc["Before"]
+        )
+
+# Construct the comparative reporting table
+legacy_aggregate_event_summary = pd.DataFrame(
+    legacy_aggregate_event_results
+)
+
+# Correct for the six aggregate event comparisons
+legacy_aggregate_event_summary[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_aggregate_event_summary["P-value"],
+    method="holm"
+)[1]
+
+print("ORIGINAL AGGREGATE ECONOMIC EVENT COMPARISONS")
+print("=" * 75)
+
+display(
+    legacy_aggregate_event_summary.round(5)
+)
+
+assert len(legacy_aggregate_event_summary) == 6
+
+print(
+    "\nPASS: Original aggregate event comparisons preserved."
+)
+```
+
+```{python}
+#| label: tbl-appendix-events
+#| echo: false
+#| tbl-cap: "Original aggregate economic event comparisons."
+show_table('ORIGINAL AGGREGATE ECONOMIC EVENT COMPARISONS')
+```
+
+```{python}
+#| label: stat-a-periods
+#| echo: false
+#| output: false
+# Source: 03_statistical_analysis.ipynb, cell 51.
+# Reconstruct the original occupational interaction sample
+legacy_period_sample = (
+    analysis_sample[
+        [
+            "IDPERS",
+            "YEAR",
+            "OCCUPATION",
+            "JOB_SATISFACTION"
+        ]
+    ]
+    .dropna()
+    .copy()
+)
+
+legacy_period_sample = (
+    legacy_period_sample.loc[
+        legacy_period_sample["OCCUPATION"].isin(range(1, 10))
+    ]
+    .copy()
+    .reset_index(drop=True)
+)
+
+legacy_period_sample["OCCUPATION"] = (
+    legacy_period_sample["OCCUPATION"].astype(int)
+)
+
+# Preserve the original economic period boundaries
+legacy_period_sample["ECONOMIC_PERIOD"] = pd.cut(
+    legacy_period_sample["YEAR"],
+    bins=[2003, 2008, 2014, 2019, 2024],
+    labels=[
+        "2004–2008",
+        "2009–2014",
+        "2015–2019",
+        "2020–2024"
+    ]
+)
+
+# Estimate the original interaction specification
+legacy_period_model = fit_clustered_model(
+    "JOB_SATISFACTION ~ "
+    "C(OCCUPATION) * C(ECONOMIC_PERIOD)",
+    legacy_period_sample
+)
+
+# Identify the original interaction coefficients
+legacy_interaction_terms = [
+    term
+    for term in legacy_period_model.params.index
+    if ":" in term
+]
+
+assert len(legacy_interaction_terms) == 24
+
+# Reproduce the original joint interaction test
+legacy_period_joint_test = joint_wald_test(
+    legacy_period_model,
+    legacy_interaction_terms
+)
+
+print("ORIGINAL OCCUPATIONAL PERIOD INTERACTION MODEL")
+print("=" * 75)
+
+display(
+    pd.DataFrame([
+        model_information(
+            legacy_period_model,
+            legacy_period_sample,
+            "Original occupation-period model"
+        )
+    ]).set_index("Model").round(5)
+)
+
+print("\nORIGINAL JOINT INTERACTION TEST")
+
+display(
+    pd.DataFrame(
+        [legacy_period_joint_test]
+    ).round(6)
+)
+
+# Extract the original interaction estimates
+legacy_period_coefficients = coefficient_table(
+    legacy_period_model
+).loc[legacy_interaction_terms].copy()
+
+# Apply Holm correction across the 24 interaction comparisons
+legacy_period_coefficients[
+    "Holm-adjusted P-value"
+] = multipletests(
+    legacy_period_coefficients["P-value"],
+    method="holm"
+)[1]
+
+print("\nORIGINAL INTERACTION COEFFICIENTS")
+
+display(
+    legacy_period_coefficients.round(5)
+)
+
+print("\nSIGNIFICANT INTERACTIONS AFTER HOLM ADJUSTMENT")
+
+display(
+    legacy_period_coefficients.loc[
+        legacy_period_coefficients[
+            "Holm-adjusted P-value"
+        ].lt(0.05)
+    ].round(5)
+)
+
+# Compare the original and expanded joint tests
+legacy_period_comparison = pd.DataFrame([
+
+    {
+        "Model": "Original interaction specification",
+        "Observations": int(legacy_period_model.nobs),
+        "R-squared": legacy_period_model.rsquared,
+        **legacy_period_joint_test
+    },
+
+    {
+        "Model": "Expanded adjusted P1 specification",
+        "Observations": int(period_interaction_model.nobs),
+        "R-squared": period_interaction_model.rsquared,
+        **joint_wald_test(
+            period_interaction_model,
+            list(period_interaction_terms.values())
+        )
+    }
+
+]).set_index("Model")
+
+print("\nORIGINAL VERSUS EXPANDED INTERACTION MODELS")
+
+display(
+    legacy_period_comparison.round(6)
+)
+
+# Validate the original analytical sample
+assert len(legacy_period_sample) == 124635
+
+assert legacy_period_sample["IDPERS"].nunique() == 22242
+
+assert legacy_period_model.model.rank == len(
+    legacy_period_model.params
+)
+
+assert int(legacy_period_model.nobs) == len(
+    legacy_period_sample
+)
+
+print(
+    "\nPASS: Original occupational period specification preserved."
+)
+```
+
+```{python}
+#| label: tbl-appendix-periods
+#| echo: false
+#| tbl-cap: "Original and expanded occupation × period interaction models."
+show_table('ORIGINAL VERSUS EXPANDED INTERACTION MODELS')
+```
+
+**Original demographic specification**
+
+The original categorical-age regression is successfully reproduced using 104,526 observations from 18,363 respondents.
+
+The model explains approximately 3.91% of observed satisfaction variation.
+
+Occupation, age group, sex, region of residence and household-reported activity status remain jointly statistically significant following Holm adjustment.
+
+The specification provides complementary evidence for the demographic findings obtained using the expanded regression framework.
+
+Differences in analytical eligibility, age specification and included explanatory variables prevent direct attribution of coefficient differences to any single methodological choice.
+
+**Aggregate economic event comparisons**
+
+The original aggregate economic event regressions are successfully reproduced.
+
+Following Holm adjustment across the six event comparisons:
+
+- Neither financial crisis comparison remains statistically significant.
+- Satisfaction is significantly lower in both 2015 and 2016 relative to 2014.
+- Satisfaction is significantly higher in 2020 relative to 2019.
+- Satisfaction in 2021 does not differ significantly from its 2019 level.
+
+The 2010 financial crisis comparison illustrates the importance of multiple-comparison adjustment.
+
+Although its unadjusted p-value is approximately 0.026, the adjusted p-value increases to approximately 0.078.
+
+These aggregate findings complement the balanced longitudinal investigation by demonstrating the distinction between changing annual sample averages and changes experienced by continuously observed individuals.
+
+**Original occupational period interaction specification**
+
+The original occupation-period interaction model is successfully reproduced using 124,635 observations from 22,242 respondents.
+
+The joint interaction test remains statistically significant (χ²(24) = 45.88, p = 0.0046).
+
+However, none of the 24 individual interaction coefficients remains statistically significant following Holm adjustment.
+
+The expanded adjusted P1 specification also provides evidence of collective occupational heterogeneity across periods (χ²(24) = 43.35, p = 0.0091).
+
+However, unlike the original specification, the expanded model identifies two individual changes that remain statistically significant following Holm adjustment. Between 2004–2007 and 2020–2024, the estimated occupational differences relative to Professionals increase by 0.2112 points for Managers (adjusted p = 0.0185) and 0.2490 points for Craft and Related Trades Workers (adjusted p = 0.0061).
+
+Both specifications therefore support the conclusion that occupational satisfaction differences vary collectively across economic periods, although the evidence for individual occupational changes differs.
+
+Differences in analytical samples, explanatory variables, reference occupations and economic period boundaries prevent attributing these differences exclusively to the additional statistical controls.
+
+**Overall supplementary conclusion**
+
+The alternative specifications provide complementary evidence for the principal statistical findings.
+
+The original statistical investigations are preserved within the expanded analytical framework.
+
+Nevertheless, differences in samples, explanatory variables, reference categories and economic period classifications limit direct numerical comparisons.
+
+All results remain observational and should not be interpreted as causal estimates.
+
+```{python}
+#| label: stat-capture-off-end
+#| echo: false
+#| output: false
+capture_off()
+```

@@ -1,4 +1,4 @@
-# Data and Preparation
+# Data and Preparation {#sec-data}
 
 The research questions require both comparisons across workers and evidence about how the same workers experience change. A suitable dataset must therefore combine comparable measures of job satisfaction, occupational and employment characteristics, and repeated observations over a sufficiently long period. This chapter explains how the survey is transformed into analytical samples capable of supporting both perspectives.
 
@@ -49,13 +49,24 @@ The expanded preparation pipeline produces 126 columns, including original surve
 | `JOB_CHANGE` | `PyyW18` | Reported change of job and/or employer in the preceding 12 months |
 | `INCOME_SATISFACTION` | `PyyW92` | Subjective income satisfaction, 0–10 |
 | `WORK_CONDITIONS_SAT` | `PyyW93` | Subjective satisfaction with working conditions, 0–10 |
+| `ATMOSPHERE_SAT` | `PyyW94` | Satisfaction with the work atmosphere, 0–10 |
+| `TASK_INTEREST_SAT` | `PyyW229` | Satisfaction with the interest of the tasks, 0–10 |
+| `SUPERIORS_SAT`, `PROMOTION_SAT` | `PyyW615`, `PyyW616` | Satisfaction with superiors and with promotion opportunities, 0–10 (asked from 2014) |
+| `LIMITED_CONTRACT` | `PyyW36` | Job limited in time (fixed-term contract); not asked to the self-employed |
+| `EMPLOYMENT_TYPE` | `PyyW29` | Type of employment, used to identify self-employed respondents |
+| `SUPERVISES` | `PyyW87` | Job with supervisory tasks |
+| `COMMUTE_MIN` | `PyyW84` | Daily commuting time in minutes |
+| `WORK_STRESS` | `PyyW604` | Work conditions: stress (yes / no) |
+| `EXHAUSTION` | `PyyF51` | Too exhausted after work to do other things, 0–10 |
+| `HEALTH` | `PyyC01` | Self-rated health, 1 (very well) to 5 (not well at all) |
+| `FULL_TIME` | `PyyW39` | Part-time or full-time employment |
 | `SURVEY_WEIGHT_RAW` | `WIyyCSS` | Annual individual cross-sectional weight |
 
 : Principal annual survey variables and their analytical roles. {#tbl-survey-variables}
 
 Several distinctions are important for interpretation. Occupation describes the type of work rather than the industry of the employer; industry-specific exposure to economic shocks cannot be identified reliably using these measures. Region refers to residence, not workplace. Perceived unemployment risk is a subjective rating, not a calibrated probability. Household-reported activity (`OCCUPAyy`) is distinct from current individual working status (`WSTATyy`); an employed respondent can have a different household-reported activity classification. Accordingly, the former is retained as an explanatory characteristic rather than used to define employment eligibility.
 
-The satisfaction outcome is a bounded, discrete, single-item evaluation. Its simplicity supports comparison over time, although it does not separately identify the different dimensions of satisfaction [@wanous1997single]. Valid extreme responses of zero and ten are retained. Subjective evaluations of income and working conditions are analysed separately from objective measures because they are conceptually close to the overall satisfaction outcome.
+The satisfaction outcome is a bounded, discrete, single-item evaluation. Its simplicity supports comparison over time, although it does not separately identify the different dimensions of satisfaction [@wanous1997single]. Valid extreme responses of zero and ten are retained. Satisfaction with specific aspects of the job (income, working conditions, work atmosphere, interest in tasks, and from 2014 superiors and promotion opportunities) is analysed separately from objective measures because these facets are conceptually close to the overall satisfaction outcome. They are used to assess which aspects weigh most in overall satisfaction and to identify satisfaction profiles, not as explanatory variables in the main models.
 
 These distinctions determine which comparisons are meaningful and which require additional controls. Before examining those relationships, the prepared data must be checked for consistency.
 
@@ -139,7 +150,7 @@ The preparation process was first tested using the 2024 and 2004 files, allowing
 4. Preserve raw codes for the additional survey measures, apply variable-specific validity rules and assign the survey year.
 5. Concatenate the annual datasets and verify respondent-year uniqueness, expected coverage and row-count preservation.
 
-The resulting harmonised survey dataset contains 305,462 observations and 29 columns before supplementary income and derived measures are added. The original source files are not modified.
+The resulting harmonised survey dataset contains 305,462 observations and 53 columns before supplementary income and derived measures are added: the 29 original survey measures and identifiers, the additional job characteristics and satisfaction facets, and their raw-code audit columns. The original source files are not modified.
 
 ### Missing values and unusual observations
 
@@ -157,6 +168,10 @@ A uniform replacement of all negative values would lose meaningful distinctions 
 | Income | Retain finite, non-negative amounts; preserve original income codes and supplied imputation flags |
 | CPI and household equivalence scale | Retain finite, strictly positive values |
 | Cross-sectional weights | Retain finite, strictly positive weights for weighted calculations |
+| Contract type | Fixed-term or permanent from `PyyW36`; respondents identified as self-employed in `PyyW29` (codes 3–4), who are not asked the contract question, form a separate category instead of becoming missing |
+| Commuting time | Code −4 ("working at home") becomes 0 minutes rather than missing |
+| Yes/no items (supervision, stress, full-time) | Recoded to 1 (yes) and 0 (no) |
+| Self-rated health | Reversed so that higher values indicate better health (1–5) |
 
 : Variable-specific validity and cleaning rules. {#tbl-cleaning-rules}
 
@@ -176,7 +191,12 @@ quality_variables = {
     "HOUSEHOLD_EQUIV_INCOME_REAL": "Real equivalised household income",
     "ACTUAL_WORK_HOURS": "Actual working hours", "WORK_HOURS_TYPE": "Schedule type",
     "JOB_INSECURITY": "Job insecurity", "UNEMPLOYMENT_RISK": "Unemployment risk",
-    "WORK_LIFE_CONFLICT": "Work-life conflict", "JOB_CHANGE": "Reported job change"
+    "WORK_LIFE_CONFLICT": "Work-life conflict", "JOB_CHANGE": "Reported job change",
+    "CONTRACT_TYPE": "Contract type", "SUPERVISES_IND": "Supervisory tasks",
+    "COMMUTE_MINUTES": "Commuting time", "WORK_STRESS_IND": "Work stress",
+    "EXHAUSTION": "Exhaustion after work", "HEALTH_SCORE": "Self-rated health",
+    "INCOME_SATISFACTION": "Satisfaction: income", "WORK_CONDITIONS_SAT": "Satisfaction: working conditions",
+    "ATMOSPHERE_SAT": "Satisfaction: work atmosphere", "TASK_INTEREST_SAT": "Satisfaction: interest in tasks"
 }
 quality_rows = []
 for column, label in quality_variables.items():
@@ -241,6 +261,11 @@ The preparation creates interpretable analytical indicators while preserving the
 | `VARIABLE_WORK_HOURS` | Raw actual-hours code −5; numerical hours receive code 0 |
 | `EMPLOYER_VARIABLE_HOURS` | Schedule category 3 |
 | `EMPLOYEE_VARIABLE_HOURS` | Schedule category 4 |
+| `CONTRACT_TYPE` | Permanent, fixed-term or self-employed |
+| `COMMUTE_MINUTES` | Daily commuting time, 0 for respondents working at home |
+| `HEALTH_SCORE` | Self-rated health, 1 (not well at all) to 5 (very well) |
+| `SUPERVISES_IND`, `WORK_STRESS_IND`, `FULL_TIME_IND` | Binary indicators (1 = yes) |
+| `MAIN_ACTIVITY_WORK` | Household-reported main activity is paid work; used for a robustness check |
 | Low satisfaction (EDA) | Satisfaction scores 0–5 |
 | High satisfaction (EDA) | Satisfaction scores 8–10 |
 

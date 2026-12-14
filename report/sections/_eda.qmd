@@ -1,4 +1,4 @@
-# Exploratory Data Analysis
+# Exploratory Data Analysis {#sec-eda}
 
 The exploratory analysis establishes the empirical patterns that motivate the statistical investigation. It progresses from sample composition and measurement to occupational differences, potential explanatory characteristics, temporal developments and within-person changes. The objective is to identify relationships requiring further investigation rather than to establish independent or causal effects from unadjusted comparisons.
 
@@ -308,6 +308,34 @@ plt.show()
 
 Employee-controlled variable schedules generally correspond to more favourable satisfaction outcomes than employer-controlled variable schedules, including within the nine civilian occupational groups. Work-life conflict exhibits a negative association with satisfaction, whereas subjective satisfaction with working conditions exhibits a strong positive association. These observations motivate categorical hours and schedule controls, a separate work-life conflict measure and a supplementary model including subjective working-conditions satisfaction. The latter is excluded from the principal model because of its conceptual proximity to general job satisfaction.
 
+### Stress, exhaustion and health
+
+Work-life conflict is one of several ways in which the experience of work can strain employees. The combined dataset additionally records whether working conditions involve stress, how exhausted respondents feel after work, and their self-rated health. @fig-eda-strain compares mean satisfaction across these three measures.
+
+```{python}
+#| label: fig-eda-strain
+#| code-summary: "View figure code"
+#| fig-cap: "Mean job satisfaction by work stress, exhaustion after work and self-rated health (employed sample, unweighted). Health categories are ordered from 1 (not well at all) to 5 (very well)."
+#| fig-width: 11
+#| fig-height: 4.2
+eda_stress = eda.groupby("WORK_STRESS_IND")["JOB_SATISFACTION"].mean().reindex([0.0, 1.0])
+eda_exhaustion = (eda.assign(EXH_GROUP=pd.cut(eda["EXHAUSTION"], [-1, 2, 4, 6, 8, 10],
+                                              labels=["0–2", "3–4", "5–6", "7–8", "9–10"]))
+                     .groupby("EXH_GROUP", observed=True)["JOB_SATISFACTION"].mean())
+eda_health = eda.groupby("HEALTH_SCORE")["JOB_SATISFACTION"].mean().reindex([1.0, 2.0, 3.0, 4.0, 5.0])
+fig, axes = plt.subplots(1, 3, sharey=True)
+axes[0].bar(["No stress", "Stress"], eda_stress, color=eda_colours["red"])
+axes[1].plot(eda_exhaustion.index.astype(str), eda_exhaustion, marker="o", color=eda_colours["red"])
+axes[2].plot(range(1, 6), eda_health, marker="o", color=eda_colours["teal"])
+axes[0].set(ylabel="Mean job satisfaction", ylim=(6.5, 8.6), title="Work stress")
+axes[1].set(xlabel="Exhaustion after work (0–10)", title="Exhaustion")
+axes[2].set(xlabel="Self-rated health (1–5)", xticks=range(1, 6), title="Health")
+fig.tight_layout()
+plt.show()
+```
+
+About one third of employed observations (32.8%) report stressful working conditions, and their mean satisfaction is about 0.55 points lower (7.60 against 8.15). Satisfaction decreases steadily with exhaustion after work, from 8.41 among respondents who are hardly exhausted (0–2) to 7.19 among those who are very exhausted (9–10). It rises with self-rated health, from 6.97 among the few respondents who feel not well at all to 8.28 among those who feel very well. These gradients are steeper than those observed for objective income and working hours. They are, however, perceptions reported at the same time as satisfaction, so they may partly reflect a general tendency to evaluate one's situation favourably or unfavourably.
+
 ## Employment security
 
 Perceived job insecurity and unemployment risk capture related but distinct experiences of uncertainty. Prior research associates insecurity with less favourable employee attitudes [@sverke2002security; @canzio2024employability]. Grouped descriptive comparisons establish whether this relationship is visible in the SHP data.
@@ -338,6 +366,34 @@ plt.show()
 Mean satisfaction decreases from approximately 8.239 among very secure workers to 7.088 among very insecure workers. The prevalence of low satisfaction increases from 4.176% to 22.529%. Similarly, individuals reporting zero perceived unemployment risk exhibit mean satisfaction of 8.338, compared with 7.076 among those reporting the maximum risk rating.
 
 These gradients are more consistent than the descriptive objective-income comparisons. They suggest that employment security warrants explicit inclusion in the statistical models. However, insecurity may be associated with unobserved characteristics and dissatisfaction may itself influence perceived risk. The next step therefore examines temporal changes and within-person comparisons before drawing adjusted conclusions.
+
+## Satisfaction with specific aspects of the job
+
+Overall job satisfaction summarises evaluations of several aspects of work. The SHP asks separately about satisfaction with income, working conditions, the work atmosphere and the interest of the tasks in every year, and with superiors and promotion opportunities from 2014. @fig-eda-facets compares the average level of each facet with its correlation with overall satisfaction.
+
+```{python}
+#| label: fig-eda-facets
+#| code-summary: "View figure code"
+#| fig-cap: "Mean satisfaction with six aspects of the job (left) and their correlation with overall job satisfaction (right). Superiors and promotion opportunities are available from 2014 only."
+#| fig-width: 11
+#| fig-height: 4.2
+eda_facets = {"TASK_INTEREST_SAT": "Interest in tasks", "WORK_CONDITIONS_SAT": "Working conditions",
+              "SUPERIORS_SAT": "Superiors (2014+)", "ATMOSPHERE_SAT": "Work atmosphere",
+              "PROMOTION_SAT": "Promotion (2014+)", "INCOME_SATISFACTION": "Income"}
+eda_facet_table = pd.DataFrame({
+    "Mean": eda[list(eda_facets)].mean(),
+    "Correlation": eda[list(eda_facets)].corrwith(eda["JOB_SATISFACTION"]),
+}).rename(index=eda_facets).sort_values("Correlation")
+fig, axes = plt.subplots(1, 2, sharey=True)
+axes[0].barh(eda_facet_table.index, eda_facet_table["Mean"], color=eda_colours["blue"])
+axes[1].barh(eda_facet_table.index, eda_facet_table["Correlation"], color=eda_colours["purple"])
+axes[0].set(xlabel="Mean satisfaction (0–10)", xlim=(0, 10))
+axes[1].set(xlabel="Correlation with overall job satisfaction", xlim=(0, 0.8))
+fig.tight_layout()
+plt.show()
+```
+
+Respondents are on average most satisfied with the work atmosphere (8.37) and the interest of their tasks (8.06), and least satisfied with promotion opportunities (5.61) and their income (7.20). The facets that correlate most strongly with overall satisfaction are not the same as those with the lowest averages: interest in tasks (0.64), working conditions (0.57) and the relationship with superiors (0.53) are the closest to overall satisfaction, whereas income (0.37) and promotion opportunities (0.40) are the most weakly related. The facets are themselves components of job satisfaction rather than independent explanatory characteristics, so they are not used as predictors in the main regression models. Their pattern nevertheless raises two questions for the statistical analysis: how much each aspect weighs when all are considered together, and whether respondents can be grouped by their combination of satisfaction with the different aspects of their job.
 
 ## Evolution of satisfaction over time
 
@@ -599,4 +655,4 @@ The exploration identifies several complementary patterns. Occupational differen
 
 The longitudinal results establish that average individual changes differ from aggregate developments when sample membership changes. Increasing unemployment risk and work-life conflict correspond to deteriorating satisfaction; employment transitions are associated with improvements from relatively low baseline levels. COVID-19 provides a particularly informative setting in which to investigate these relationships, rather than simply the event with the largest observed decline.
 
-Taken together, these findings provide a sequence of testable associations rather than a list of unrelated descriptive comparisons. RQ1.1 requires progressively adjusted comparisons of satisfaction levels; RQ1.2 requires distinguishing changes within individuals from changing annual sample composition; and RQ1.3 requires examining whether occupational gaps vary across periods after adjustment. These findings motivate the following statistical strategy: progressively adjusted pooled regressions to investigate occupational differences, common-sample and survey-weighted sensitivity analyses, consecutive-year change-score regressions, employment transition models, a focused balanced COVID-19 investigation and occupation-by-period interactions. The models will quantify associations and uncertainty, accounting for repeated observations from the same individuals. Descriptive patterns are not treated as independently identified effects.
+Taken together, these findings provide a sequence of testable associations rather than a list of unrelated descriptive comparisons. Occupational differences need to be compared after adjustment for the characteristics that differ between occupations; changes within individuals need to be distinguished from changes in annual sample composition; occupational gaps need to be examined across periods after adjustment; and the many characteristics associated with satisfaction need to be compared on a common scale. These findings motivate the following statistical strategy: progressively adjusted pooled regressions on a common sample, common-sample and survey-weighted sensitivity analyses, consecutive-year change-score regressions, employment transition models, a focused balanced COVID-19 investigation, occupation-by-period interactions, a dominance analysis of the relative importance of the explanatory characteristics, and a clustering of the satisfaction facets. The models will quantify associations and uncertainty, accounting for repeated observations from the same individuals. Descriptive patterns are not treated as independently identified effects.
