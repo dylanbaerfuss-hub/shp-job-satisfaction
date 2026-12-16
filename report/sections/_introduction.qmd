@@ -1,50 +1,57 @@
-
 # Introduction
 
-## Project Goals
+## Background and Motivation
 
-Job satisfaction is an important topic in management and organisational behaviour because it helps us understand how employees experience their work. It is also relevant to decisions about employee retention, working conditions and workforce management. However, job satisfaction can differ depending on occupation, employment arrangements, career opportunities and the wider economic environment. Looking at only one company or one year would therefore give us a limited picture.
+Job satisfaction is one of the most widely studied concepts in management and organisational behaviour, and its relevance goes beyond individual well-being. More satisfied employees tend to perform better [@judge2001] and are less likely to leave their jobs [@griffeth2000]. The topic therefore matters both for employers designing retention strategies and for policymakers who want to understand the human side of economic crises.
 
-For this project, we chose to study job satisfaction across Switzerland using the **Swiss Household Panel (SHP)**. By combining annual survey data from **2004 to 2024**, we can compare different occupational and demographic groups and examine how satisfaction has changed over time. Switzerland is an interesting setting because its labour market includes a wide range of occupations and regions. It also experienced several major economic events during our study period, including the **2009 financial crisis**, the **2015 Swiss franc shock** and the **2020 COVID-19 pandemic**. We wanted to investigate whether job satisfaction changed around these events and whether some occupational groups were affected differently.
+In practice, job satisfaction is usually measured inside single organisations, through short engagement surveys that are rarely comparable across firms, sectors or years. Large household panels make it possible to study it on a much broader scale. The **Swiss Household Panel (SHP)** has followed a representative sample of households living in Switzerland every year since 1999 [@tillmann2022], which allows groups of workers to be compared and their satisfaction to be observed over time.
 
-Our main objective is to identify patterns in job satisfaction and examine whether differences between groups and periods are **statistically significant**. We follow the data science workflow covered in class: preparing and cleaning the data, conducting **exploratory data analysis (EDA)**, comparing groups and applying statistical tests. This allows us to move beyond simply describing the data and examine whether the differences we observe are supported by statistical evidence. However, our results show associations and cannot establish that economic events or individual characteristics directly caused changes in satisfaction.
-
-We also made some changes to our initial project proposal after exploring the available data. We originally considered the full period from 1999 to 2024, but the general job satisfaction variable was missing for several earlier years. We therefore restricted our analysis to **2004–2024**, giving us 21 annual survey waves with a more consistent measure. We also clarified that our regional variable refers to **region of residence**, rather than workplace location, and included employment arrangements as an additional comparison. These decisions helped us define a more practical and consistent scope for the analysis.
-
-## Research Questions
-
-Our main research question is:
-
-**How does job satisfaction in Switzerland vary across occupational groups, age, gender and region, and how does it evolve during periods of economic stress?**
-
-To answer this, we divided our analysis into three research questions:
-
-- **RQ1.1:** What are the differences in average job satisfaction between occupational groups, age groups, men and women, and regions? We also examine differences by employment arrangement.
-
-- **RQ1.2:** How does job satisfaction change around major economic events (the 2009 financial crisis, the 2015 Swiss franc shock and the 2020 COVID-19 pandemic) compared with surrounding years and, where feasible, calmer periods?
-
-- **RQ1.3:** How do differences in job satisfaction between occupational groups change across different economic periods?
-
-We structured the questions to move from general comparisons to more detailed analysis.
-
-First, **RQ1.1** examines differences between groups of workers. This gives us a starting point for understanding which groups report higher or lower satisfaction. Next, **RQ1.2** looks at changes around the three economic events. We compare the year before, the event year and the following year to see whether any noticeable changes occurred.
-
-Finally, **RQ1.3** builds on the first two questions by examining whether occupational differences change across four broader economic periods: **2004–2008, 2009–2014, 2015–2019 and 2020–2024**. Rather than looking only at overall satisfaction, we want to understand whether the gaps between occupations remain similar or vary depending on the economic period.
-
-Together, these questions guide our data preparation, visualisations and statistical analysis.
+Switzerland is an interesting setting for this question. Its labour market is decentralised and multilingual, with marked differences between regions. Over the last two decades, it also went through three distinct economic shocks: the **global financial crisis** (2008--2009), the sudden appreciation of the **Swiss franc** in January 2015 and the **COVID-19 pandemic** (2020). These events provide natural reference points to observe whether job satisfaction remains stable or reacts to changes in the economic environment.
 
 ## Related Work
 
-Job satisfaction is often studied using employee surveys, but surveys within a single organisation may not represent the wider labour market. We chose the **Swiss Household Panel (SHP)** because it collects information on individuals and households across Switzerland over multiple years. It includes job satisfaction alongside occupational, demographic and household characteristics, allowing us to compare groups and examine changes over time [@shp2026].
+**Determinants of job satisfaction.** Job satisfaction has several sources. Management theory distinguishes between factors such as pay and working conditions, which mainly prevent dissatisfaction, and factors such as interesting tasks and recognition, which actively increase satisfaction [@herzberg1959]. Satisfaction also depends on how workers compare themselves with others, not only on absolute income [@clark1996comparison]. Since tasks, recognition, pay and reference groups vary from one occupation to another, differences in satisfaction between occupational groups can be expected.
 
-The SHP is managed by **FORS** and distributed through **SWISSUbase**. We use **Version 12.0**, excluding the beta Wave 27, and focus on the 2004–2024 waves. Using the same survey source across years gives us a basis for comparing job satisfaction over time, although changes in respondents and sample composition still need to be considered.
+**Differences between groups of workers.** Earlier research also points to demographic differences. Among British employees, the relationship between age and job satisfaction is U-shaped: satisfaction falls during the early years of working life and then rises until retirement [@clark1996age]. Women have also been found to report higher job satisfaction than men [@clark1997]. These findings motivate the comparison by age and gender in this project.
 
-For the technical part of the project, we use **Python** and the methods introduced in our Data Science Methods for Management module. We use **pandas** to select variables, clean missing values, harmonise annual datasets and merge individual and household information. Our approach follows the data preparation practices described by @mckinney2022python and the pandas documentation [@pandasdocs].
+**Job satisfaction and economic crises.** Evidence on economic shocks is less clear-cut. In the Netherlands, average job satisfaction increased during the 2008--2013 recession and decreased again afterwards, possibly because the composition of the workforce changed [@pilipiec2020]. In Germany and the United Kingdom, the crisis years had only a limited effect on life satisfaction, and the results for job satisfaction were similar but weaker [@mertens2016]. These studies suggest that a crisis does not automatically lower job satisfaction, and that changes in who is employed or surveyed need to be considered when interpreting yearly averages.
 
-We then use **Matplotlib** to create visualisations for our exploratory data analysis [@matplotlibdocs]. These include distributions, comparisons between groups and trends over time. We chose these visualisations because they help us identify patterns, unusual values and possible relationships before moving to statistical testing.
+**Contribution of this project.** The SHP has already been used to study job satisfaction in specific groups, such as union members [@hadziabdic2020]. This project takes a broader view: it compares occupational and demographic groups over 21 annual waves and examines three economic events of a different nature within the same survey.
 
-For the statistical analysis, we use **descriptive statistics** and **ordinary least squares (OLS) regression**, implemented with statsmodels [@statsmodelsdocs]. The regression models allow us to examine differences between groups while accounting for other observed characteristics. Since some respondents appear in multiple survey years, we use **respondent-clustered standard errors** to account for repeated observations from the same person.
+## Project Goals
 
-These methods provide a starting point for examining relationships in the data. However, they do not fully account for the SHP's complex survey design, changes in sample composition or unobserved differences between respondents. We therefore interpret our findings as **associations rather than causal effects**.
+The main objective is to identify patterns in job satisfaction among employed people in Switzerland and to assess whether the differences between groups and periods are **statistically significant**. The project has three goals:
 
-With the research questions and analytical approach defined, the next section explains the dataset, the variables we selected and the cleaning steps needed before conducting the exploratory analysis.
+1. **Compare** job satisfaction across occupational groups, age groups, gender, regions and employment arrangements.
+2. **Examine** how job satisfaction evolves around the three economic events.
+3. **Assess** whether the gaps between occupational groups change across economic periods.
+
+**Scope.** The analysis covers the period **2004--2024**. The initial proposal considered 1999--2024, but the general job satisfaction question was not asked between 2000 and 2003. Starting in 2004 gives 21 consecutive waves with a consistent measure. The regional variable refers to the **region of residence**, not to the workplace.
+
+**Approach.** The project follows the data science workflow: data preparation, exploratory data analysis (EDA) and statistical testing. The annual SHP files [@shp2026] are cleaned and merged in Python with pandas [@pandasdocs], following the practices described by @mckinney2022python, and visualised with Matplotlib [@matplotlibdocs]. Differences are then tested with ordinary least squares (OLS) regressions in statsmodels [@statsmodelsdocs]. Standard errors are clustered by respondent, because the same people answer the survey in several years.
+
+**Interpretation.** The project focuses on **associations, not causes**. The results describe patterns in the data and do not show that an economic event or an individual characteristic directly caused a change in satisfaction.
+
+## Research Questions
+
+The main research question is:
+
+> **How does job satisfaction in Switzerland vary across occupational groups, age, gender and region, and how does it evolve during periods of economic stress?**
+
+It is divided into three sub-questions, which move from general comparisons to a more detailed analysis:
+
+- **RQ1.1:** What are the differences in average job satisfaction between occupational groups, age groups, men and women, and regions?
+
+    *This question identifies which groups report higher or lower satisfaction. Employment arrangement is included as an additional comparison.*
+
+- **RQ1.2:** How does job satisfaction change around major economic events (the 2009 financial crisis, the 2015 Swiss franc shock and the 2020 COVID-19 pandemic) compared with surrounding years and, where feasible, calmer periods?
+
+    *For each event, the year before, the event year and the following year are compared.*
+
+- **RQ1.3:** How do differences in job satisfaction between occupational groups change across different economic periods?
+
+    *This question combines the first two by comparing occupational gaps across four periods: 2004--2008, 2009--2014, 2015--2019 and 2020--2024.*
+
+## Structure of the Report
+
+The remainder of the report is organised as follows. The **Data** section presents the SHP, the selected variables and the cleaning steps. The **Exploratory Data Analysis** describes job satisfaction by group and over time. The **Preliminary Analysis** tests the three sub-questions with regression models. The **Findings and Discussion** section interprets the results, and the **Conclusion** summarises them together with the limitations and future work.
