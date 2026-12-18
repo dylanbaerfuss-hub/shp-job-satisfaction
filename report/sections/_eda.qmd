@@ -1,8 +1,6 @@
 # Exploratory Data Analysis {#sec-eda}
 
-The exploratory analysis establishes the empirical patterns that motivate the statistical investigation. It progresses from sample composition and measurement to occupational differences, potential explanatory characteristics, temporal developments and within-person changes. The objective is to identify relationships requiring further investigation rather than to establish independent or causal effects from unadjusted comparisons.
-
-Unless otherwise stated, descriptive estimates use the employed sample and are unweighted. Annual weighted estimates use valid positive cross-sectional weights; longitudinal comparisons are unweighted. Low satisfaction denotes scores of 0–5 and high satisfaction denotes scores of 8–10. These are descriptive thresholds, not externally validated clinical or policy cut-offs. Pooled observations represent respondent-years rather than independent individuals. The full exploratory code and supplementary comparisons are provided in `02_exploratory_analysis.ipynb`.
+Exploratory data analysis (EDA) examines the distribution of satisfaction and the relationships that guide subsequent statistical modelling. Unless otherwise stated, results are unweighted and use the employed sample. Each observation represents one respondent in one year; low satisfaction denotes scores of 0–5 and high satisfaction scores of 8–10. The full exploratory investigation is available in `02_exploratory_analysis.ipynb`.
 
 ```{python}
 #| label: eda-setup
@@ -68,11 +66,11 @@ def eda_format_table(frame):
     return result.astype(object).where(result.notna(), "—")
 ```
 
-## Understanding the analytical sample
+## Sample composition and job satisfaction
 
-Before comparing satisfaction across years, it is necessary to establish whether the observed population remains comparable. The annual count and the availability of consecutive-year observations provide complementary indicators of survey coverage. A count of newly observed respondents is based on the first appearance in the available full panel, not necessarily the first interview in the complete SHP history.
+The employed sample contains 124,769 observations from 22,265 individuals. Professionals account for 30.44% of observations, while the Armed Forces category accounts for only 131 records. Mean age increases from 41.72 in 2004 to 45.98 in 2024, indicating that the sample's demographic composition also changes.
 
-@fig-eda-sample-composition compares annual sample size with consecutive-year coverage and first appearances, allowing changes in survey membership to be distinguished from changes in the observed outcome.
+@fig-eda-sample-composition shows how annual sample sizes and consecutive-year coverage develop. The employed sample grows from 4,740 observations in 2013 to 7,838 in 2014 and from 5,596 in 2019 to 10,019 in 2020. This is consistent with SHP sample renewal and questionnaire availability, not necessarily employment growth [@tillmann2022shp].
 
 ```{python}
 #| label: fig-eda-sample-composition
@@ -93,11 +91,8 @@ fig.tight_layout()
 plt.show()
 ```
 
-The employed sample expands from 4,740 observations in 2013 to 7,838 in 2014, and from 5,596 in 2019 to 10,019 in 2020. These discontinuities are consistent with the timing of SHP refreshment samples and questionnaire availability [@tillmann2022shp]. They are not necessarily changes in employment in the Swiss population. The 2020 expansion is particularly important because 4,888 eligible employed respondents are first observed in the available panel during that year. The distinction between changing sample membership and individual change is therefore carried through the remainder of the analysis. Before interpreting those changes, however, the availability of the proposed explanatory variables must also be established.
-
-Missingness also varies across characteristics. A comparison of availability is more informative than assuming that every model can use the entire employed sample.
-
-@tbl-eda-availability identifies which explanatory characteristics can be studied without substantial loss of observations.
+::: {.callout-note collapse="true"}
+## Supplementary check: availability of explanatory variables
 
 ```{python}
 #| label: tbl-eda-availability
@@ -113,13 +108,10 @@ eda_avail.index = eda_avail.index.map(eda_availability_vars)
 display(eda_format_table(eda_avail.round(2)))
 ```
 
-Numerical hours are unavailable for many respondents reporting variable working time, so their exclusion could create a systematically different sample. Reported job-change information is also sensitive to survey participation. Subsequent models therefore compare specifications on common samples where feasible and distinguish variable hours from other missing information.
+Variable working hours and incomplete responses reduce the number of observations available for particular models. An exploratory check requiring six additional employment characteristics retains 110,884 demographic observations (88.87%); mean satisfaction is 7.926 for retained and 8.298 for excluded observations. This is distinct from the final M4 sample, but illustrates why nested models should be compared on common observations.
+:::
 
-## Understanding job satisfaction
-
-The bounded and discrete outcome calls for a frequency plot rather than a smoothed continuous density. Means are complemented by dispersion and proportions at different parts of the scale to avoid concealing the experience of less satisfied workers.
-
-With these coverage constraints established, @fig-eda-satisfaction-distribution shows where satisfaction scores are concentrated and whether weighting materially changes the distribution.
+The distribution in @fig-eda-satisfaction-distribution establishes a benchmark for group comparisons.
 
 ```{python}
 #| label: fig-eda-satisfaction-distribution
@@ -140,8 +132,6 @@ fig.tight_layout()
 plt.show()
 ```
 
-@tbl-eda-satisfaction-summary quantifies the concentration visible in @fig-eda-satisfaction-distribution and establishes the benchmark for subgroup comparisons.
-
 ```{python}
 #| label: tbl-eda-satisfaction-summary
 #| code-summary: "View table calculation"
@@ -153,17 +143,13 @@ display(eda_format_table(pd.DataFrame({"Value": {"Observations": len(eda_scores)
     "Weighted mean (eligible sample)": eda_weighted_mean(eda_weighted["JOB_SATISFACTION"], eda_weighted["SURVEY_WEIGHT"])}}).round(3)))
 ```
 
-Average satisfaction is 7.967, with a median and mode of eight and a standard deviation of 1.482. Approximately 69.77% of observations report scores of eight or higher, while 6.54% report low satisfaction. The maximum score accounts for 16.25% of observations, indicating concentration near the upper boundary. A high average therefore coexists with a minority experiencing substantially less favourable working lives.
+Mean satisfaction is 7.967; the median is 8. Approximately 69.77% of observations report high satisfaction, while 6.54% report low satisfaction. The maximum score is reported in 16.25% of observations, indicating a **ceiling effect**: respondents at ten cannot record further improvement on the scale. The subsequent analysis therefore considers both means and low satisfaction, and tests sensitivity to the bounded response scale.
 
-The weighted pooled mean is 7.887, compared with 7.972 for the same weight-eligible observations before weighting. Weighting changes the relative contribution of respondents more than the restriction to eligible observations changes the mean. These pooled estimates are diagnostic rather than a single population estimate for the entire 21-year period. The bounded distribution also motivates explicit residual and functional-form checks in the statistical analysis. The next question is whether the minority reporting low satisfaction is distributed evenly across occupational groups.
+The weighted pooled mean is 7.887, compared with 7.972 for the same observations before weighting. The narrower employment definition (requiring paid work as the household-reported main activity) retains 104,686 observations with a mean of 7.941, while reproducing the broad long-run decline. These comparisons support examining how sample definitions and weighting affect results rather than treating pooled means as definitive population estimates.
 
-## Occupational and individual differences
+## Occupational, demographic and employment differences (RQ1.1)
 
-### Occupational differences beyond average satisfaction
-
-Occupations differ in their tasks, autonomy and employment circumstances [@hackman1976design]. Comparing both average satisfaction and the prevalence of low satisfaction reveals whether occupational rankings depend on the chosen summary measure.
-
-The high overall mean raises the question of whether dissatisfaction is concentrated in particular occupations. @fig-eda-occupation-distribution compares these two dimensions side by side.
+Research suggests that jobs differ in tasks, autonomy and working circumstances [@hackman1976design]. @fig-eda-occupation-distribution compares average satisfaction with the share reporting low satisfaction.
 
 ```{python}
 #| label: fig-eda-occupation-distribution
@@ -183,7 +169,10 @@ fig.tight_layout()
 plt.show()
 ```
 
-@tbl-eda-occupation-support provides the corresponding sample sizes and numerical estimates, so occupational rankings can be interpreted in light of their empirical support.
+Skilled agricultural workers report the highest civilian mean (8.342) and clerical support workers the lowest (7.784), a difference of 0.558 points. Yet elementary occupations have the highest share of low satisfaction (11.30%), compared with 3.98% in agricultural occupations. Similar averages may also conceal different distributions, as among Professionals and Service and Sales Workers.
+
+::: {.callout-note collapse="true"}
+## Supplementary occupational and demographic estimates
 
 ```{python}
 #| label: tbl-eda-occupation-support
@@ -191,16 +180,6 @@ plt.show()
 #| tbl-cap: "Occupational sample sizes and descriptive satisfaction statistics."
 display(eda_format_table(eda_occ.sort_values("Mean", ascending=False).round(3)))
 ```
-
-Skilled agricultural workers report the highest civilian occupational mean (8.342), while clerical support workers report the lowest (7.784). The difference of approximately 0.558 points is appreciable relative to the observed variation in annual means. However, elementary occupations exhibit the highest prevalence of low satisfaction (11.304%), compared with 3.981% in skilled agricultural work. The ranking of occupational means therefore does not fully describe the distribution of dissatisfaction.
-
-Armed Forces observations remain included in overall descriptive estimates, but the group contains only 131 respondent-years from 51 individuals. Principal occupational comparisons exclude this small category to avoid unstable subgroup inference. The observed civilian differences motivate an investigation of demographic and employment composition rather than an immediate attribution to occupation itself.
-
-### Demographic characteristics, residence and employment arrangements
-
-Age, sex, education and employment arrangements may be associated with occupation and working conditions. The following comparisons retain distinct measurement categories and present means alongside subgroup support. Region denotes residence rather than workplace.
-
-@tbl-eda-demographics examines whether the occupational pattern might coexist with systematic differences in age, sex, residence and household-reported activity.
 
 ```{python}
 #| label: tbl-eda-demographics
@@ -220,18 +199,27 @@ for variable in ["Age group", "Sex", "Region", "Activity"]:
     eda_demo_tables.append(part)
 display(eda_format_table(pd.concat(eda_demo_tables, ignore_index=True).round(3)))
 ```
+:::
 
-Women report a slightly higher pooled mean than men (approximately 7.996 compared with 7.937). The age-group comparison identifies relatively low satisfaction among individuals aged 25–34 (7.664) and higher satisfaction among employed individuals aged 65 and above (8.779). This pattern motivates nonlinear age terms, although older individuals remaining employed are a selected population. It does not establish a life-cycle effect.
+Women report slightly higher mean satisfaction than men (7.996 versus 7.937), but also a higher share of low satisfaction (6.91% versus 6.15%). The age pattern is curved: satisfaction is relatively low among 25–34-year-olds (7.664) and high among employed workers aged 65 and over (8.779). Older workers who remain employed are a selected group, so this does not identify an age effect. Eastern and Central Switzerland have relatively high means, whereas the Lake Geneva region has a lower mean. Education does not exhibit a consistently increasing mean satisfaction pattern.
 
-Eastern and Central Switzerland exhibit relatively high descriptive means, whereas the Lake Geneva region exhibits a lower mean. Regional differences may reflect occupational composition, labour-market circumstances or unobserved characteristics [@sender2017security]. Household-reported employment arrangements also require caution because they need not match the individual's current employment status. Education and activity categories are therefore included alongside demographic controls in subsequent models rather than interpreted in isolation. These demographic comparisons provide context but do not directly explain why jobs are experienced differently. Financial compensation is a natural next candidate, given the occupational differences already identified.
+Employment arrangements provide further context. The combined self-employment category reports the highest mean satisfaction and the lowest share of low satisfaction (@tbl-eda-contract-expanded).
 
-## Financial circumstances and job satisfaction
+| Employment arrangement | Mean satisfaction | Low satisfaction (%) |
+|:--|--:|--:|
+| Permanent | 7.890 | 6.68 |
+| Fixed-term | 7.938 | 7.35 |
+| Combined self-employment | 8.457 | 4.34 |
 
-### Objective income and measurement consistency
+: Overall satisfaction by derived employment arrangement, employed sample (Notebook 02, Section 4.4). {#tbl-eda-contract-expanded}
 
-Financial rewards are theoretically relevant to satisfaction, but absolute income and subjective evaluations of income need not exhibit identical relationships [@clarkoswald1996income; @judge2010pay]. The preparation and exploratory notebooks identify a discontinuity in recorded zero work income between 2007 and 2008. In 2004–2007, 9.955% of observations report zero supplied total work income compared with 2.316% under the component-sum measure; the corresponding percentages in 2008–2024 are 2.482% and 2.476%. The cause remains unresolved. The original measure is retained, zero income is distinguished explicitly in the models, and income-related longitudinal regressions are not pursued.
+Part-time workers also have a slightly higher mean than full-time workers (8.002 versus 7.933), but more low satisfaction. These comparisons do not independently account for age, occupation, finances and working conditions. The next sections examine these characteristics as potential explanations for the observed gaps.
 
-The high satisfaction of agricultural workers despite relatively modest earnings makes the income relationship worth investigating rather than assuming. @fig-eda-income contrasts objective income rankings with respondents’ evaluations of their income.
+## Financial circumstances and working experiences (RQ1.1 and RQ1.4)
+
+### Income and financial evaluations
+
+Income comparisons require caution because recorded zero work incomes are less comparable in the early years. @fig-eda-income contrasts income rankings with satisfaction with income.
 
 ```{python}
 #| label: fig-eda-income
@@ -252,17 +240,16 @@ fig.tight_layout()
 plt.show()
 ```
 
-Mean satisfaction does not increase monotonically across positive real work-income quintiles: the lowest quintile reports a mean of approximately 8.075, the middle quintile 7.825 and the highest quintile 8.037. The same general pattern persists when quintiles are calculated within survey years and when the sample is restricted to working-age individuals classified as full-time workers. Household financial resources exhibit a clearer relationship with low satisfaction than with average satisfaction: the prevalence of low satisfaction declines from approximately 8.49% to 4.95% between the lowest and highest positive household-income quintiles.
+Mean overall satisfaction varies little and does not rise consistently across positive real work-income quintiles (five equally sized income groups). The lowest, middle and highest quintiles report means of 8.075, 7.825 and 8.037 respectively. On a common sample of 123,476 observations, the rank correlations with overall satisfaction are −0.039 for real work income and 0.009 for equivalised household income, compared with 0.386 for satisfaction with income. A rank correlation describes whether higher values of one measure tend to coincide with higher values of another.
 
-In contrast, average job satisfaction rises from 6.553 among respondents reporting zero income satisfaction to 8.989 among those reporting maximum income satisfaction. On a common sample of 123,476 observations, the Spearman correlations with job satisfaction are 0.386 for subjective income satisfaction, −0.039 for real work income and 0.009 for real equivalised household income. Weak monotonic correlations do not imply that objective income is irrelevant, especially given the non-monotonic patterns and measurement issues.
+The contrast is particularly visible among skilled agricultural workers: despite the highest civilian mean overall satisfaction, their mean income satisfaction is the lowest (6.677). The evidence is consistent with the importance of non-financial aspects of work and motivates distinguishing actual financial resources from perceptions of income [@clarkoswald1996income; @judge2010pay].
 
-The contrast motivates separate treatment of objective financial resources and subjective evaluations. Subjective income satisfaction is conceptually close to the outcome and may reflect shared response tendencies; it is therefore reserved for an extended explanatory specification rather than the principal model. This contrast suggests that investigating the quality and organisation of work, alongside financial resources, may be particularly informative.
+### Working conditions and well-being
 
-## Working conditions and work-life balance
+Hours alone provide limited information about working experiences. Satisfaction is relatively high among those working fewer than 20 hours and more than 60 hours, although work-life conflict increases with hours. Employee-controlled variable schedules generally coincide with higher satisfaction than employer-controlled variable schedules, including within civilian occupations.
 
-Working hours describe workload only partially. Schedule control and the compatibility of employment with private life may distinguish otherwise similar working arrangements [@wooden2009mismatch; @amstad2011conflict]. A comparison of job satisfaction and work-life conflict across hours categories illustrates why hours alone are insufficient.
-
-The weak descriptive association with objective income shifts attention towards the experience of work itself. @fig-eda-hours-conflict compares satisfaction and conflict across recorded working hours.
+::: {.callout-note collapse="true"}
+## Supplementary comparisons: hours and schedule control
 
 ```{python}
 #| label: fig-eda-hours-conflict
@@ -285,10 +272,6 @@ fig.tight_layout()
 plt.show()
 ```
 
-Satisfaction is relatively high among respondents working fewer than 20 hours and among those working more than 60 hours. Nevertheless, work-life conflict increases across the numerical hours categories. The coexistence of higher satisfaction and higher conflict among long-hours workers suggests heterogeneity in the types of work, preferences and responsibilities associated with long schedules. It does not demonstrate that increasing hours improves satisfaction.
-
-If hours alone do not distinguish favourable working experiences, control over schedules and conflict with private life may be more informative. @fig-eda-schedule-conflict examines both dimensions.
-
 ```{python}
 #| label: fig-eda-schedule-conflict
 #| code-summary: "View figure code"
@@ -305,12 +288,9 @@ axes[1].set(xlabel="Work-life conflict (0–10)", ylabel="Mean job satisfaction"
 fig.tight_layout()
 plt.show()
 ```
+:::
 
-Employee-controlled variable schedules generally correspond to more favourable satisfaction outcomes than employer-controlled variable schedules, including within the nine civilian occupational groups. Work-life conflict exhibits a negative association with satisfaction, whereas subjective satisfaction with working conditions exhibits a strong positive association. These observations motivate categorical hours and schedule controls, a separate work-life conflict measure and a supplementary model including subjective working-conditions satisfaction. The latter is excluded from the principal model because of its conceptual proximity to general job satisfaction.
-
-### Stress, exhaustion and health
-
-Work-life conflict is one of several ways in which the experience of work can strain employees. The combined dataset additionally records whether working conditions involve stress, how exhausted respondents feel after work, and their self-rated health. @fig-eda-strain compares mean satisfaction across these three measures.
+Longer commutes are associated with greater exhaustion; supervisors report only a small satisfaction advantage despite higher incomes and greater demands. More pronounced relationships emerge for stress, exhaustion and health (@fig-eda-strain).
 
 ```{python}
 #| label: fig-eda-strain
@@ -334,13 +314,26 @@ fig.tight_layout()
 plt.show()
 ```
 
-About one third of employed observations (32.8%) report stressful working conditions, and their mean satisfaction is about 0.55 points lower (7.60 against 8.15). Satisfaction decreases steadily with exhaustion after work, from 8.41 among respondents who are hardly exhausted (0–2) to 7.19 among those who are very exhausted (9–10). It rises with self-rated health, from 6.97 among the few respondents who feel not well at all to 8.28 among those who feel very well. These gradients are steeper than those observed for objective income and working hours. They are, however, perceptions reported at the same time as satisfaction, so they may partly reflect a general tendency to evaluate one's situation favourably or unfavourably.
+Approximately one third of observations report stressful working conditions; their mean satisfaction is 7.60 versus 8.15 among those without stress. Satisfaction decreases from 8.41 at low exhaustion to 7.19 at high exhaustion and increases from 6.97 for the lowest self-rated health category to 8.28 for the highest.
 
-## Employment security
+::: {.callout-note collapse="true"}
+## Supplementary check: occupational composition and weighting
 
-Perceived job insecurity and unemployment risk capture related but distinct experiences of uncertainty. Prior research associates insecurity with less favourable employee attitudes [@sverke2002security; @canzio2024employability]. Grouped descriptive comparisons establish whether this relationship is visible in the SHP data.
+| Comparison | Unadjusted gap | Occupationally standardised gap | Survey-weighted gap |
+|:--|--:|--:|--:|
+| High versus low exhaustion | −0.735 | −0.758 | −0.751 |
+| Good versus poor general health | +0.670 | +0.691 | +0.748 |
+| Work-related stress versus no stress | −0.544 | −0.581 | −0.561 |
+| Supervisors versus non-supervisors | +0.063 | +0.040 | +0.070 |
 
-Beyond current working arrangements, uncertainty about future employment may also matter. @fig-eda-security assesses whether satisfaction and the prevalence of low satisfaction vary with perceived security and unemployment risk.
+: Selected differences in mean overall satisfaction across employment experiences, in satisfaction points (Notebook 02, Section 6.12). Comparisons use different valid-response samples and classifications. {#tbl-eda-experience-gaps}
+:::
+
+These gaps persist when occupational composition is held constant or survey weighting is applied, but related experiences such as stress, exhaustion and conflict may overlap. Comparing them jointly is needed to assess their relative contribution under RQ1.4.
+
+### Employment security
+
+Uncertainty about keeping a job is another dimension of working life [@sverke2002security; @canzio2024employability]. @fig-eda-security compares satisfaction with job insecurity and perceived unemployment risk.
 
 ```{python}
 #| label: fig-eda-security
@@ -363,13 +356,11 @@ fig.tight_layout()
 plt.show()
 ```
 
-Mean satisfaction decreases from approximately 8.239 among very secure workers to 7.088 among very insecure workers. The prevalence of low satisfaction increases from 4.176% to 22.529%. Similarly, individuals reporting zero perceived unemployment risk exhibit mean satisfaction of 8.338, compared with 7.076 among those reporting the maximum risk rating.
+Mean satisfaction falls from 8.239 among very secure workers to 7.088 among very insecure workers; low satisfaction increases from 4.18% to 22.53%. Perceived unemployment risk shows a similar negative relationship. These patterns are visible across civilian occupations and are more consistent than those for objective income. However, dissatisfaction may also influence perceptions of insecurity, making causal interpretation inappropriate.
 
-These gradients are more consistent than the descriptive objective-income comparisons. They suggest that employment security warrants explicit inclusion in the statistical models. However, insecurity may be associated with unobserved characteristics and dissatisfaction may itself influence perceived risk. The next step therefore examines temporal changes and within-person comparisons before drawing adjusted conclusions.
+## Satisfaction with specific aspects of work (RQ1.5)
 
-## Satisfaction with specific aspects of the job
-
-Overall job satisfaction summarises evaluations of several aspects of work. The SHP asks separately about satisfaction with income, working conditions, the work atmosphere and the interest of the tasks in every year, and with superiors and promotion opportunities from 2014. @fig-eda-facets compares the average level of each facet with its correlation with overall satisfaction.
+The survey distinguishes income satisfaction, working conditions, workplace atmosphere and task interest throughout the study period, and superiors and promotion opportunities from 2014. @fig-eda-facets compares mean scores and their correlations with overall satisfaction.
 
 ```{python}
 #| label: fig-eda-facets
@@ -393,13 +384,40 @@ fig.tight_layout()
 plt.show()
 ```
 
-Respondents are on average most satisfied with the work atmosphere (8.37) and the interest of their tasks (8.06), and least satisfied with promotion opportunities (5.61) and their income (7.20). The facets that correlate most strongly with overall satisfaction are not the same as those with the lowest averages: interest in tasks (0.64), working conditions (0.57) and the relationship with superiors (0.53) are the closest to overall satisfaction, whereas income (0.37) and promotion opportunities (0.40) are the most weakly related. The facets are themselves components of job satisfaction rather than independent explanatory characteristics, so they are not used as predictors in the main regression models. Their pattern nevertheless raises two questions for the statistical analysis: how much each aspect weighs when all are considered together, and whether respondents can be grouped by their combination of satisfaction with the different aspects of their job.
+A comparison on the same 51,586 observations from 2014–2024 confirms that workplace atmosphere has the highest average score (8.228) and promotion the lowest (5.596). Task interest has the strongest rank correlation with overall satisfaction (0.637). The least favourably rated facet is therefore not necessarily the facet most closely associated with overall satisfaction.
 
-## Evolution of satisfaction over time
+::: {.callout-note collapse="true"}
+## Supplementary comparison: all six facets, common-response sample
 
-Annual averages provide a long-term view, while the prevalence of low satisfaction helps determine whether the mean conceals changes in less favourable outcomes. Weighted and unweighted series are displayed together to assess sensitivity to cross-sectional weighting.
+| Facet | Mean score | Low facet satisfaction (%) | Rank correlation with overall satisfaction |
+|:--|--:|--:|--:|
+| Workplace atmosphere | 8.228 | 5.91 | 0.485 |
+| Task interest | 7.903 | 9.22 | 0.637 |
+| Superiors | 7.783 | 11.18 | 0.540 |
+| Working conditions | 7.636 | 10.54 | 0.561 |
+| Income | 7.091 | 19.31 | 0.391 |
+| Promotion opportunities | 5.596 | 47.04 | 0.413 |
 
-Having identified characteristics associated with satisfaction levels, the analysis turns to whether the outcome itself has changed over time. @fig-eda-annual-trends compares weighted and unweighted developments.
+: Comparable descriptive statistics across six satisfaction facets, 2014–2024 common-response sample (Notebook 02, Sections 6.11–6.12). {#tbl-eda-facets-common}
+:::
+
+Different facet evaluations can coexist. Respondents with low income satisfaction but high satisfaction across the other three core facets report mean overall satisfaction of 8.541. Conversely, @tbl-eda-facet-accumulation shows that accumulating low facet scores is associated with sharply declining overall satisfaction.
+
+| Number of low-rated core facets | Mean overall satisfaction | Low overall satisfaction (%) |
+|:--|--:|--:|
+| 0 | 8.320 | 1.04 |
+| 1 | 7.479 | 9.69 |
+| 2 | 6.411 | 30.94 |
+| 3 | 5.240 | 60.26 |
+| 4 | 4.096 | 85.47 |
+
+: Accumulation of low satisfaction across the four core facets (Notebook 02, Sections 6.11–6.12). {#tbl-eda-facet-accumulation}
+
+The four core facets are jointly observed in 115,807 respondent-years (92.82% of the employed sample), making them a suitable basis for identifying recurring profiles. The later clustering analysis groups respondents according to similar facet evaluations rather than imposing the low-satisfaction thresholds used here. Facets are analysed separately from the principal regression models because they directly overlap with the overall outcome.
+
+## Evolution of satisfaction and occupational differences (RQ1.2–RQ1.3)
+
+The preceding comparisons concern satisfaction levels. The temporal analysis asks whether those levels and occupational differences change across survey years.
 
 ```{python}
 #| label: fig-eda-annual-trends
@@ -415,17 +433,15 @@ for ax, raw, weighted, ylabel in [(axes[0],"Mean","Weighted mean","Mean satisfac
     ax.set_ylabel(ylabel)
 axes[0].legend()
 axes[1].set_xlabel("Survey year")
+axes[1].set_xticks([2004, 2008, 2012, 2016, 2020, 2024])
 fig.tight_layout()
 plt.show()
 ```
 
-Unweighted mean satisfaction falls from 8.212 in 2004 to 7.815 in 2024, a decrease of approximately 0.397 points. The weighted series decreases from 8.207 to 7.711, a somewhat larger decline. Low satisfaction becomes more prevalent, rising from 6.272% to 7.558% in the unweighted sample. The broad direction is therefore not dependent on using only unweighted estimates.
+Unweighted mean satisfaction falls from 8.212 in 2004 to 7.815 in 2024 (−0.397 points). The weighted series also falls, from 8.207 to 7.711. The unweighted share with low satisfaction rises from 6.27% to 7.56%. The decline remains visible when the occupational shares are held at their 2004 levels (−0.408 points, compared with −0.396 among observed civilian occupations); changing occupational representation alone therefore explains little of the decline.
 
-### Occupational composition and long-term developments
-
-A fixed-composition comparison separates changes in occupational means from changes in the relative representation of occupations. The following diagnostic holds the 2004 civilian occupational shares constant while allowing the occupational means to vary by year. It is not a causal decomposition and does not hold other individual characteristics constant.
-
-The downward trend could reflect changing occupational membership rather than deterioration within occupations. @fig-eda-fixed-composition assesses this possibility using fixed initial occupational shares.
+::: {.callout-note collapse="true"}
+## Supplementary check: fixed occupational composition
 
 ```{python}
 #| label: fig-eda-fixed-composition
@@ -441,18 +457,18 @@ fig, ax = plt.subplots()
 ax.plot(eda_observed.index, eda_observed, label="Observed", color=eda_colours["grey"], marker=".")
 ax.plot(eda_fixed.index, eda_fixed, label="Fixed 2004 occupational shares", color=eda_colours["purple"], linestyle="--")
 ax.set(xlabel="Survey year", ylabel="Mean satisfaction")
+ax.set_xticks([2004, 2008, 2012, 2016, 2020, 2024])
 ax.legend()
 fig.tight_layout()
 plt.show()
 ```
+:::
 
-All nine civilian occupations exhibit lower mean satisfaction at the end of the study period than at the beginning. Comparing equal-year three-year averages (2004–2006 and 2022–2024) produces the same broad direction, reducing dependence on isolated endpoint years. The observed civilian decline is approximately 0.396 points, compared with 0.408 points when holding occupational shares fixed. Changes in occupational composition alone therefore account for little of the observed decline in this descriptive exercise. Other dimensions of sample membership and working experiences remain relevant.
+Across the four economic periods used in the principal adjusted model (2004–2007, 2008–2014, 2015–2019 and 2020–2024), agricultural workers retain the highest civilian mean. The gap between the highest and lowest civilian means narrows only modestly from 0.632 to 0.578 points, but individual occupational trajectories differ. Professionals decline by 0.332 points, compared with 0.025 for Plant and Machine Operators. These unadjusted comparisons motivate examining whether occupational differences vary over time after accounting for worker characteristics.
 
-## Within-person changes and employment mobility
+## Changes experienced by the same workers (RQ1.2)
 
-The panel structure allows the same respondents to be compared across consecutive years. This avoids conflating changes between different individuals with changes experienced by continuing eligible respondents. The outcome is current satisfaction minus previous-year satisfaction; the sample contains 93,444 transitions from 16,079 individuals. An individual may contribute multiple transitions.
-
-Holding occupational shares constant does not establish whether the same people experienced deterioration. @fig-eda-individual-change moves from annual group means to consecutive-year observations of the same individuals.
+Annual averages can change when different people participate. The longitudinal sample instead compares satisfaction within the same individuals in consecutive eligible years.
 
 ```{python}
 #| label: fig-eda-individual-change
@@ -476,13 +492,7 @@ fig.tight_layout()
 plt.show()
 ```
 
-Approximately 42.90% of transitions exhibit no change in satisfaction, 30.32% exhibit a decline and 26.79% exhibit an increase. The overall mean change is approximately −0.050 points. Mean matched changes are negative in all 20 annual transitions, although their magnitude varies. The small average conceals substantial individual movement in both directions.
-
-### Changes in employment characteristics
-
-Grouping changes in perceived unemployment risk and work-life conflict by direction allows the relationship between changing employment experiences and satisfaction to be inspected without imposing a linear specification in advance.
-
-The matched comparisons make it possible to investigate whether changing employment experiences accompany changing satisfaction. @fig-eda-employment-change compares changes in perceived risk, conflict and recorded hours.
+Among 93,444 annual transitions, 42.90% exhibit no change, 30.32% a decline and 26.79% an improvement. The mean change is −0.050 points; the small average conceals substantial movement in both directions.
 
 ```{python}
 #| label: fig-eda-employment-change
@@ -504,13 +514,9 @@ fig.tight_layout()
 plt.show()
 ```
 
-Decreasing unemployment risk corresponds to a mean satisfaction increase of approximately 0.126 points, whereas increasing risk corresponds to a decrease of 0.217 points. The analogous changes for work-life conflict are +0.094 and −0.183 points. Changes in working hours exhibit a much weaker descriptive relationship. These results provide a rationale for change-score regressions that jointly examine unemployment risk and work-life conflict, with hours included as a sensitivity specification because of reduced availability.
+Increasing perceived unemployment risk is associated with an average satisfaction decline of 0.217 points, compared with an improvement of 0.126 when risk decreases. Increasing work-life conflict similarly accompanies a decline of 0.183 points, versus an improvement of 0.094 when conflict decreases. Changes in hours show a weaker relationship. This motivates examining employment experiences jointly in the longitudinal regressions.
 
-### Employment transitions and baseline satisfaction
-
-Job and employer changes provide another perspective on individual employment experiences [@boswell2005change]. Previous-year satisfaction is examined alongside current satisfaction because individuals changing jobs may differ systematically from those remaining in the same position.
-
-@tbl-eda-mobility extends the change-score perspective to reported job and employer transitions, explicitly retaining previous satisfaction as a benchmark.
+Reported employment transitions provide another perspective [@boswell2005change].
 
 ```{python}
 #| label: tbl-eda-mobility
@@ -522,15 +528,11 @@ eda_mobility_summary = eda_mobility.groupby("Transition").agg(N=("IDPERS","size"
 display(eda_format_table(eda_mobility_summary.round(3)))
 ```
 
-Respondents reporting neither change have a previous mean of approximately 8.032 and a mean subsequent change of −0.118. Those reporting changes in both job and employer start from a lower mean of approximately 7.197 and experience a mean increase of 0.692. The lower starting point is central to interpretation: improvements following mobility may reflect selection into job changes, regression to the mean or changes in working circumstances. Reported changes and changes in occupational classification are not identical measures. These observations motivate separate transition models and a baseline-satisfaction sensitivity analysis.
+Workers changing both job and employer report a mean improvement of 0.692 points from a previous mean of 7.197. Workers reporting neither change start at 8.032 and decline by 0.118 points. Dissatisfied workers may be more likely to change jobs and have more room for improvement. An unusually low initial score may also be followed by a less extreme score, a phenomenon known as regression to the mean. The transition results therefore motivate checking the effect of starting satisfaction in the statistical analysis.
 
-## Economic events and sample composition
+## Economic events and changing sample membership (RQ1.2)
 
-### Comparing aggregate, matched and balanced samples
-
-Three-year windows are defined consistently around 2009, 2015 and 2020. Aggregate means describe the eligible employed sample in each year; pairwise matched changes compare the same individuals between adjacent years; balanced comparisons retain the same individuals in all three years. The latter two approaches have different eligibility requirements and need not produce identical results.
-
-The evidence on individual changes and sample membership motivates a comparison around periods of economic uncertainty. @tbl-eda-event-comparison places the three analytical approaches alongside one another.
+Three-year windows around 2009, 2015 and 2020 are examined using three complementary comparisons: aggregate (all eligible workers each year), matched (the same workers in adjacent years) and balanced (the same workers in all three years).
 
 ```{python}
 #| label: tbl-eda-event-comparison
@@ -553,8 +555,6 @@ eda_event_table = pd.DataFrame(eda_event_rows).set_index("Event")
 display(eda_format_table(eda_event_table.T.round(3)))
 ```
 
-@fig-eda-event-windows visualises the trajectories underlying the event comparisons, making the divergence between aggregate and balanced estimates easier to identify.
-
 ```{python}
 #| label: fig-eda-event-windows
 #| code-summary: "View figure code"
@@ -576,19 +576,12 @@ fig.tight_layout()
 plt.show()
 ```
 
-The financial crisis and Swiss franc shock exhibit declining satisfaction across aggregate and matched comparisons. The balanced samples contain 3,309 and 4,956 individuals respectively, with cumulative declines of approximately 0.099 and 0.090 points. COVID-19 differs: aggregate satisfaction increases by 0.078 points in 2020, while the pairwise matched estimate decreases by 0.011 points and the balanced estimate increases by only 0.008 points. All three approaches indicate subsequent deterioration in 2021. The balanced COVID-19 sample contains 3,701 individuals and exhibits a cumulative decline of approximately 0.043 points. Thus, COVID-19 is not the event with the largest balanced-sample decline.
+The financial crisis and Swiss franc shock show declining satisfaction across aggregate and matched comparisons. Cumulative balanced-sample declines are approximately 0.099 and 0.090 points. COVID-19 differs: in 2020 aggregate satisfaction increases by 0.078 points, but matched satisfaction declines by 0.011 points and the balanced estimate rises by only 0.008. All approaches indicate deterioration in 2021. The balanced sample of 3,701 respondents has a cumulative decline of 0.043 points, so COVID-19 is not the event with the largest balanced decline.
 
-### Why aggregate and matched changes differ
+Only 4,474 of 10,019 eligible employed respondents in 2020 are also eligible in 2019. The 4,888 respondents first observed in the available panel that year have mean satisfaction of 8.037, compared with 7.865 among matched respondents. The positive contribution associated with changing membership (approximately 0.089 points) more than offsets the small negative matched change. This explains why the aggregate increase cannot be interpreted as an improvement among continuing respondents.
 
-The difference between aggregate and matched changes can be expressed as an accounting identity. Let $\bar{y}_t$ denote the aggregate mean in year $t$ and $\bar{y}_{t,M}$ the mean among individuals eligible in both adjacent years. Then
-
-$$
-\bar{y}_t-\bar{y}_{t-1}=(\bar{y}_{t,M}-\bar{y}_{t-1,M})+(\bar{y}_t-\bar{y}_{t,M})+(\bar{y}_{t-1,M}-\bar{y}_{t-1}).
-$$
-
-The first component represents matched change; the remaining components describe differences associated with sample membership. They do not identify employment entry or exit, survey attrition or any causal effect separately.
-
-The divergence around COVID-19 calls for closer examination of changing sample membership. @fig-eda-membership separates matched change from the net membership component in selected years.
+::: {.callout-note collapse="true"}
+## Supplementary check: sample membership and occupational event differences
 
 ```{python}
 #| label: fig-eda-membership
@@ -612,14 +605,6 @@ ax.figure.tight_layout()
 plt.show()
 ```
 
-In 2020, only 4,474 of the 10,019 eligible employed respondents are also observed in eligible employment in 2019. The 4,888 respondents first observed in the available full panel in 2020 report mean satisfaction of 8.037, compared with 7.865 among matched respondents in 2020. The positive net membership component of approximately 0.089 points more than offsets the small negative matched change. In 2021, the matched decline of approximately 0.101 points is partly offset by a positive membership component of approximately 0.024 points. A similar divergence occurs in 2014, demonstrating that the issue is not unique to the pandemic.
-
-### Occupational heterogeneity and selection of the primary event
-
-To avoid changes in occupational classification altering the group definition within each event window, balanced respondents are assigned their pre-event occupation. The heatmap displays cumulative changes over each three-year window. All 27 civilian occupation-event cells contain at least 50 individuals, but smaller groups remain subject to greater uncertainty.
-
-Even among the same individuals, average event-window changes may conceal occupational heterogeneity. @fig-eda-event-occupation compares cumulative changes by pre-event occupation and reports the corresponding respondent counts.
-
 ```{python}
 #| label: fig-eda-event-occupation
 #| code-summary: "View figure code"
@@ -641,18 +626,26 @@ eda_annotations=np.array([[f"{v:+.2f}\n(n={int(n)})" for v,n in zip(row,nrow)] f
 fig,ax=plt.subplots()
 sns.heatmap(eda_heat,annot=eda_annotations,fmt="",center=0,cmap="RdBu",linewidths=.5,ax=ax,cbar_kws={"label":"Satisfaction change (points)"})
 ax.set(xlabel="Economic event",ylabel="Pre-event occupation")
+ax.set_xticklabels(["Financial\ncrisis", "Swiss franc\nshock", "COVID-19"], rotation=0)
 fig.tight_layout()
 plt.show()
 ```
+:::
 
-During the COVID-19 window, skilled agricultural workers and clerical support workers exhibit cumulative declines of approximately 0.150 and 0.122 points, whereas plant and machine operators exhibit an increase of approximately 0.195 points. The latter group contains only 77 balanced respondents, so its estimate should not be interpreted as a robust occupational advantage without further inference.
+Cumulative COVID-19 changes vary across occupations, but some groups contain relatively few balanced respondents. Perceived unemployment risk increases by 0.312 points in 2020 before falling by 0.359 in 2021. COVID-19 is therefore selected for deeper analysis because of the contrasting patterns across samples and changing employment experiences, not because it produced the largest decline. Balanced descriptive samples include all eligible occupations; subsequent civilian regression samples apply additional restrictions. The comparisons do not identify causal effects.
 
-COVID-19 is selected for detailed statistical investigation because it combines a marked sample expansion, divergence between aggregate and matched estimates, heterogeneous occupational patterns and changing employment uncertainty. The average perceived unemployment risk increases in 2020 and falls in 2021, while satisfaction deteriorates among continuing eligible workers in 2021. This motivates investigation of whether changes in perceived risk and work-life conflict are associated with the different transitions. The financial crisis and franc shock remain historical comparisons. None of these windows provides an untreated control group or an independently measured exposure to the event; the analysis does not estimate causal event effects.
+## From exploratory findings to statistical analysis
 
-## Exploratory synthesis and modelling direction
+The exploratory evidence provides a foundation for the five research questions. In particular, occupational gaps coexist with differences in employment circumstances, and annual averages conceal changes in sample membership. The remaining analysis tests associations after accounting for observed characteristics, rather than interpreting raw comparisons as independent effects.
 
-The exploration identifies several complementary patterns. Occupational differences are visible in means and in the prevalence of low satisfaction, but occupational composition alone explains little of the long-term decline. Objective financial measures display weak and non-monotonic descriptive relationships, while subjective evaluations exhibit stronger associations. Working-time arrangements, work-life conflict and perceived employment security provide additional dimensions through which occupational differences may be understood.
+| Research question | Exploratory finding | Direction for statistical analysis |
+|:--|:--|:--|
+| RQ1.1 — Occupational, individual and employment-related differences | Mean satisfaction and low satisfaction differ across occupations and employment circumstances. | Assess adjusted occupational differences using progressive models. |
+| RQ1.2 — Temporal developments and economic events | Aggregate and matched patterns diverge; changing risk and conflict accompany individual satisfaction changes. | Investigate consecutive-year changes, employment mobility and balanced event windows. |
+| RQ1.3 — Persistence of occupational differences | Occupational gaps persist, although individual occupational trajectories differ across periods. | Examine occupation–period interactions after adjustment for observed characteristics. |
+| RQ1.4 — Relative importance of employment characteristics | Perceived experiences show substantial descriptive associations, but different measures and samples prevent direct ranking. | Compare nested models on a common sample and use dominance analysis to decompose explained variation. |
+| RQ1.5 — Multidimensional satisfaction profiles | Different facet evaluations can coexist; accumulated dissatisfaction is associated with lower overall satisfaction. | Identify recurring profiles using the four core facets and compare their characteristics. |
 
-The longitudinal results establish that average individual changes differ from aggregate developments when sample membership changes. Increasing unemployment risk and work-life conflict correspond to deteriorating satisfaction; employment transitions are associated with improvements from relatively low baseline levels. COVID-19 provides a particularly informative setting in which to investigate these relationships, rather than simply the event with the largest observed decline.
+: Connection between the exploratory findings and the five research questions (Notebook 02, Section 11). {#tbl-eda-rq-roadmap}
 
-Taken together, these findings provide a sequence of testable associations rather than a list of unrelated descriptive comparisons. Occupational differences need to be compared after adjustment for the characteristics that differ between occupations; changes within individuals need to be distinguished from changes in annual sample composition; occupational gaps need to be examined across periods after adjustment; and the many characteristics associated with satisfaction need to be compared on a common scale. These findings motivate the following statistical strategy: progressively adjusted pooled regressions on a common sample, common-sample and survey-weighted sensitivity analyses, consecutive-year change-score regressions, employment transition models, a focused balanced COVID-19 investigation, occupation-by-period interactions, a dominance analysis of the relative importance of the explanatory characteristics, and a clustering of the satisfaction facets. The models will quantify associations and uncertainty, accounting for repeated observations from the same individuals. Descriptive patterns are not treated as independently identified effects.
+The next section examines these patterns through regression models, assesses the relative importance of explanatory characteristics and identifies recurring satisfaction profiles.

@@ -1,16 +1,14 @@
 # Data and Preparation {#sec-data}
 
-The research questions require both comparisons across workers and evidence about how the same workers experience change. A suitable dataset must therefore combine comparable measures of job satisfaction, occupational and employment characteristics, and repeated observations over a sufficiently long period. This chapter explains how the survey is transformed into analytical samples capable of supporting both perspectives.
+Answering the five research questions requires comparable measures of job satisfaction across workers and over time. The preparation process combines the SHP survey files, establishes consistent variable definitions and constructs separate samples for group comparisons and changes within individuals.
 
 ## Data sources and survey design
 
-The empirical foundation of this study is the **Swiss Household Panel (SHP)**, *Living in Switzerland Waves 1–26 + Long file + Beta version Wave 27*, Version 12.0, produced by FORS and distributed through SWISSUbase [@shp2026]. The version-specific DOI is [10.48573/haxy-c230](https://doi.org/10.48573/haxy-c230). Access for this educational project was approved on 19 October 2026.
+The study uses the **Swiss Household Panel (SHP)**, *Living in Switzerland Waves 1–26 + Long file + Beta version Wave 27*, Version 12.0, produced by FORS and distributed through SWISSUbase [@shp2026; @tillmann2022shp]. It covers 21 completed waves (2004–2024), excluding the beta wave and earlier years without comparable satisfaction measures.
 
-The SHP is a longitudinal household survey that collects information on living conditions, employment and subjective wellbeing in Switzerland [@tillmann2022shp]. Its repeated observations make it possible to distinguish differences between individuals from changes experienced by the same individual. The unit of observation in the prepared data is a **respondent-year**, uniquely identified by `IDPERS` and `YEAR`; observations are not independent persons when pooled across years.
+The unit of observation is a **respondent-year**: one person's record in one survey year. Individuals may therefore contribute several observations. New samples introduced in 2004, 2013 and 2020 broaden survey coverage but also change who participates; the 2013 cohort did not complete the standard individual questionnaire in its initial wave in the same way as existing participants. This matters when comparing averages over time.
 
-The investigation covers 21 annual waves from 2004 to 2024. General job satisfaction is unavailable in several earlier waves (2000–2003), making a continuous earlier series unsuitable. The beta Wave 27 is excluded to retain the completed waves. Refreshment samples introduced in 2004, 2013 and 2020 broaden coverage but also change the composition of the observed population. In particular, the 2013 refreshment cohort did not complete the standard individual questionnaire in its initial wave in the same way as existing participants. Changes in observed annual averages must therefore be interpreted alongside sample membership and participation patterns.
-
-No single source file contains all the information needed to distinguish occupational differences from differences in financial resources and working conditions. The four complementary files in @tbl-data-sources are therefore linked using identifiers appropriate to their level of observation.
+Four complementary data sources are linked by individual or household identifiers and survey year (@tbl-data-sources).
 
 | Source | Format | Information | Matching key |
 |---|---|---|---|
@@ -21,58 +19,80 @@ No single source file contains all the information needed to distinguish occupat
 
 : Survey and supplementary data sources used in the study. {#tbl-data-sources}
 
-Annual individual cross-sectional weights are also extracted from the individual files. The source files are access-controlled and are stored locally. Neither original nor processed respondent-level data are distributed through the repository or report. The complete executable preparation pipeline is supplied in `01_data_preparation.ipynb`.
-
-The linked sources establish the scope of the study; the next step is to specify how the concepts identified in the literature are measured.
+The data are access-controlled and stored locally. Neither original nor processed respondent-level records are distributed through the report or repository.
 
 ## Variables and measurement
 
-The expanded preparation pipeline produces 126 columns, including original survey measures, harmonised identifiers, raw-code audit columns, financial transformations, longitudinal measures and weight indicators. These are not 126 independent explanatory variables: many are derived from the same underlying measures. The principal source variables are documented in @tbl-survey-variables. In the source codes, `yy` denotes the two-digit survey year.
+The principal outcome is overall job satisfaction, recorded on an integer scale from 0 (least satisfied) to 10 (most satisfied). The preparation produces 126 columns, including identifiers, source measures, derived variables and validation indicators; these are not 126 separate explanatory variables.
 
-| Harmonised variable | SHP source | Measurement and analytical purpose |
+| Group | Main measures | Purpose |
 |---|---|---|
-| `IDPERS`, `IDHOUS` | `IDPERS`, `IDHOUSyy` | Individual and household linkage |
-| `YEAR` | Assigned from wave | Survey year, 2004–2024 |
-| `JOB_SATISFACTION` | `PyyW228` | General job satisfaction, integer 0–10; principal outcome |
-| `OCCUPATION` | `IS1MAJyy` | ISCO major occupational group, 0–9 |
-| `AGE` | `AGEyy` | Age in years |
-| `SEX` | `SEXyy` | Recorded sex category |
-| `REGION` | `REGIONyy` | Region of residence, seven categories |
-| `WORKING_STATUS` | `WSTATyy` | Current working status; code 1 identifies employment |
-| `EMPLOYMENT_STATUS` | `OCCUPAyy` | Household-reported activity category, including employment arrangements |
-| `EDUCATION_YEARS` | `EDYEARyy` | Estimated duration of education in years |
-| `ACTUAL_WORK_HOURS` | `PyyW77` | Actual weekly working hours |
-| `WORK_HOURS_TYPE` | `PyyW71A` | Fixed, shift, employer-controlled variable or employee-controlled variable schedule |
-| `JOB_INSECURITY` | `PyyW86A` | Perceived job security, 1 (very secure) to 4 (very insecure) |
-| `UNEMPLOYMENT_RISK` | `PyyW101` | Perceived unemployment risk over the next 12 months, 0–10 |
-| `WORK_LIFE_CONFLICT` | `PyyF50` | Work-life conflict, 0–10 |
-| `JOB_CHANGE` | `PyyW18` | Reported change of job and/or employer in the preceding 12 months |
-| `INCOME_SATISFACTION` | `PyyW92` | Subjective income satisfaction, 0–10 |
-| `WORK_CONDITIONS_SAT` | `PyyW93` | Subjective satisfaction with working conditions, 0–10 |
-| `ATMOSPHERE_SAT` | `PyyW94` | Satisfaction with the work atmosphere, 0–10 |
-| `TASK_INTEREST_SAT` | `PyyW229` | Satisfaction with the interest of the tasks, 0–10 |
-| `SUPERIORS_SAT`, `PROMOTION_SAT` | `PyyW615`, `PyyW616` | Satisfaction with superiors and with promotion opportunities, 0–10 (asked from 2014) |
-| `LIMITED_CONTRACT` | `PyyW36` | Job limited in time (fixed-term contract); not asked to the self-employed |
-| `EMPLOYMENT_TYPE` | `PyyW29` | Type of employment, used to identify self-employed respondents |
-| `SUPERVISES` | `PyyW87` | Job with supervisory tasks |
-| `COMMUTE_MIN` | `PyyW84` | Daily commuting time in minutes |
-| `WORK_STRESS` | `PyyW604` | Work conditions: stress (yes / no) |
-| `EXHAUSTION` | `PyyF51` | Too exhausted after work to do other things, 0–10 |
-| `HEALTH` | `PyyC01` | Self-rated health, 1 (very well) to 5 (not well at all) |
-| `FULL_TIME` | `PyyW39` | Part-time or full-time employment |
-| `SURVEY_WEIGHT_RAW` | `WIyyCSS` | Annual individual cross-sectional weight |
+| Outcome | Overall job satisfaction (0–10) | Common measure across the study |
+| Occupational and individual | ISCO occupational group, age, sex, region of residence, educational duration | Compare workers and adjust for observed differences |
+| Financial | Real work income, equivalised household disposable income | Compare financial resources over time and across households |
+| Employment and working conditions | Employment arrangement and contract type, full-/part-time status, hours and schedules, commuting, supervision, stress, exhaustion, work-life conflict, health | Examine the circumstances and experiences of work |
+| Employment security and mobility | Job insecurity, perceived unemployment risk, changes of job/employer and occupation | Examine uncertainty and individual transitions |
+| Satisfaction facets | Income, working conditions, workplace atmosphere, task interest; superiors and promotion from 2014 | Explore specific aspects of work and identify satisfaction profiles |
+| Survey structure | Individual, household and year identifiers; cross-sectional weights | Link records, compare annual observations and check representation |
 
-: Principal annual survey variables and their analytical roles. {#tbl-survey-variables}
+: Principal survey variables and their analytical roles. Source codes and detailed definitions are documented in Notebook 01. {#tbl-survey-variables}
 
-Several distinctions are important for interpretation. Occupation describes the type of work rather than the industry of the employer; industry-specific exposure to economic shocks cannot be identified reliably using these measures. Region refers to residence, not workplace. Perceived unemployment risk is a subjective rating, not a calibrated probability. Household-reported activity (`OCCUPAyy`) is distinct from current individual working status (`WSTATyy`); an employed respondent can have a different household-reported activity classification. Accordingly, the former is retained as an explanatory characteristic rather than used to define employment eligibility.
+Occupation describes the type of work, not the employer's industry. Region describes residence rather than the workplace. Current individual working status determines employment eligibility; household-reported main activity is a separate characteristic. Perceived unemployment risk is a subjective score (0–10), not an estimated probability. Similarly, subjective satisfaction with job facets is conceptually close to the overall outcome [@wanous1997single], so these facets are studied separately from the principal explanatory models.
 
-The satisfaction outcome is a bounded, discrete, single-item evaluation. Its simplicity supports comparison over time, although it does not separately identify the different dimensions of satisfaction [@wanous1997single]. Valid extreme responses of zero and ten are retained. Satisfaction with specific aspects of the job (income, working conditions, work atmosphere, interest in tasks, and from 2014 superiors and promotion opportunities) is analysed separately from objective measures because these facets are conceptually close to the overall satisfaction outcome. They are used to assess which aspects weigh most in overall satisfaction and to identify satisfaction profiles, not as explanatory variables in the main models.
+## Cleaning, harmonisation and merging
 
-These distinctions determine which comparisons are meaningful and which require additional controls. Before examining those relationships, the prepared data must be checked for consistency.
+Annual SAS files and supplementary Stata income files are processed using Python and pandas [@mckinney2022python; @pandasdocs]. The process was first tested for 2004 and 2024, then applied across all waves. Year-specific variable names are standardised (harmonised), data are linked using the appropriate identifiers, and checks ensure that each respondent-year occurs only once and that merging does not create additional records. Missing explanatory information is retained until the relevant analysis defines its requirements.
 
-## Loading the prepared datasets
+The most important cleaning decisions concern survey codes that cannot be treated as ordinary numerical responses.
 
-The source files were processed using Python, `pyreadstat` and pandas [@mckinney2022python; @pandasdocs]. To avoid repeating the raw-data preparation during every report render, the validated notebook exports four CSV files to `data/processed/`. The loading and validation code checks the dimensions and identifiers of the four datasets; @tbl-analytical-samples summarises their coverage. The eligibility rules responsible for these different sample sizes are explained below. It works from the repository root or a report subdirectory.
+| Measure | Treatment |
+|---|---|
+| Satisfaction, perceived risk, conflict and subjective evaluations | Retain valid 0–10 integer scores, including both endpoints |
+| Occupation and demographic categories | Retain documented valid categories; age and educational duration are checked against valid ranges |
+| Hours | Retain valid numerical hours; preserve the special code for variable hours separately, rather than treating it as zero |
+| Employment type and commuting | Distinguish self-employment from permanent/fixed-term contracts; working at home corresponds to zero commuting minutes |
+| Income and weights | Retain finite non-negative incomes, valid positive price indices, equivalence scales and weights |
+| Health and yes/no measures | Recode health so higher scores indicate better health; use 1/0 for yes/no |
+
+: Selected cleaning rules. Full coding ranges and validation checks are documented in Notebook 01. {#tbl-cleaning-rules}
+
+The project does not fill in missing satisfaction or demographic responses. FORS-supplied income imputations (values estimated by the source provider) are retained with their available indicators. Longer working hours and extreme but valid satisfaction scores are not automatically discarded.
+
+### Comparing financial measures
+
+Income from different years is converted into constant 2020 Swiss francs using the consumer price index (CPI). Household disposable income is also divided by an equivalence scale, which accounts for household size and composition. It represents household financial resources rather than individual wages.
+
+| Financial measure | Source or construction |
+|---|---|
+| Work, employment and self-employment income | Supplementary personal income file |
+| Household net and disposable income | Supplementary household income file |
+| Real income and equivalised household income | CPI-adjusted amounts; household resources additionally adjusted for composition |
+| Imputation and zero-income indicators | Supplied flags and recorded zeros retained |
+
+: Supplementary source variables used in the financial investigation. {#tbl-income-variables}
+
+Income is highly unevenly distributed, so logarithmic transformations reduce the influence of very large amounts. The principal regression treats zero work income separately and transforms positive real work income relative to CHF 50,000; household income uses the natural logarithm of one plus income. A limitation is that supplied zero total work income sometimes coincides with positive income components, particularly in early waves. Alternative income definitions are explored, but the supplied measure is not replaced and income changes are excluded from the main longitudinal models because their comparability is uncertain.
+
+### Derived characteristics
+
+Several survey responses are converted into interpretable groupings without changing the underlying values.
+
+| Characteristic | Definition |
+|---|---|
+| Age groups | Under 25, 25–34, 35–44, 45–54, 55–64, 65+ |
+| High insecurity; long hours | Insecurity categories 3–4; more than 48 hours per week |
+| Schedule arrangements | Fixed, shift, employer-controlled variable or employee-controlled variable hours |
+| Contract type | Permanent, fixed-term or combined self-employment |
+| Low and high satisfaction | Scores 0–5 and 8–10, respectively |
+| Annual changes | Current-year minus previous-year value for eligible consecutive observations |
+
+: Selected derived characteristics and descriptive thresholds. {#tbl-derived-characteristics}
+
+The satisfaction and hours thresholds are analytical conventions rather than externally validated or legal cut-offs. Age is also retained as a continuous measure so the statistical models can examine a curved age relationship.
+
+## Analytical samples and longitudinal construction
+
+The validated preparation notebook exports four datasets. The report loads those datasets and checks their dimensions and unique respondent-year identifiers.
 
 ```{python}
 #| label: load-data
@@ -134,50 +154,7 @@ for column in ["Observations", "Unique respondents"]:
 display(display_table.style.hide(axis="index"))
 ```
 
-The sample sizes in @tbl-analytical-samples are consistent with the validated preparation notebook. Each dataset retains the same 95-column structure so that the same measurement definitions can be applied across analyses.
-
-Identical column structures alone do not guarantee comparable measurements. The preparation pipeline must also reconcile annual file structures, distinguish meaningful response codes from missing values and ensure that supplementary information does not duplicate survey records.
-
-## Cleaning, harmonisation and merging
-
-### Annual survey preparation
-
-The preparation process was first tested using the 2024 and 2004 files, allowing the cleaning and merging procedures to be checked at both ends of the study period before automation. The annual preparation function then applies consistent rules across all 21 waves:
-
-1. Locate the annual individual and household SAS files and inspect metadata for required variables.
-2. Select the required columns and map year-specific names to standardised variable names. Unavailable supplementary survey measures are retained as missing rather than fabricated.
-3. Check individual and household identifier uniqueness and merge household information into the individual records using a validated many-to-one left join within each year.
-4. Preserve raw codes for the additional survey measures, apply variable-specific validity rules and assign the survey year.
-5. Concatenate the annual datasets and verify respondent-year uniqueness, expected coverage and row-count preservation.
-
-The resulting harmonised survey dataset contains 305,462 observations and 53 columns before supplementary income and derived measures are added: the 29 original survey measures and identifiers, the additional job characteristics and satisfaction facets, and their raw-code audit columns. The original source files are not modified.
-
-### Missing values and unusual observations
-
-A uniform replacement of all negative values would lose meaningful distinctions between survey response codes. The pipeline instead checks the permitted categories or ranges of each measure. The variable-specific rules in @tbl-cleaning-rules summarise the implemented cleaning procedure.
-
-| Measure | Cleaning rule |
-|---|---|
-| Satisfaction, risk, conflict and subjective evaluations | Retain integer codes 0–10; other values become missing |
-| Age | Retain values in the range 0–120 |
-| Education duration | Retain values in the range 0–21 |
-| Actual weekly hours | Retain numerical values in the range 0–168; preserve code −5 separately as variable hours |
-| Occupation | Retain ISCO major groups 0–9 |
-| Sex, activity, working status, region, schedule and insecurity | Retain documented category ranges |
-| Reported job change | Preparation retains positive integer codes provisionally; analytical transition comparisons restrict to the four interpreted categories |
-| Income | Retain finite, non-negative amounts; preserve original income codes and supplied imputation flags |
-| CPI and household equivalence scale | Retain finite, strictly positive values |
-| Cross-sectional weights | Retain finite, strictly positive weights for weighted calculations |
-| Contract type | Fixed-term or permanent from `PyyW36`; respondents identified as self-employed in `PyyW29` (codes 3–4), who are not asked the contract question, form a separate category instead of becoming missing |
-| Commuting time | Code −4 ("working at home") becomes 0 minutes rather than missing |
-| Yes/no items (supervision, stress, full-time) | Recoded to 1 (yes) and 0 (no) |
-| Self-rated health | Reversed so that higher values indicate better health (1–5) |
-
-: Variable-specific validity and cleaning rules. {#tbl-cleaning-rules}
-
-The treatment of hours illustrates why missingness must be interpreted rather than simply removed. Code −5 represents variable working hours and cannot be treated as a numerical number of hours or as zero. A separate indicator preserves this information. Models using actual hours distinguish variable schedules and missing information where appropriate. Extreme but valid satisfaction responses are not removed; long working hours are investigated through sensitivity checks rather than automatically discarded.
-
-The study does not impute missing satisfaction, occupation or demographic responses. Income measures supplied by FORS may already contain source-level imputations; these are distinct from imputation performed by the project. Supplementary imputation flags are retained where available. To assess how these decisions affect the available evidence, @tbl-data-missingness compares missingness before and after the employment eligibility restriction.
+@tbl-data-missingness illustrates how much missingness in the full dataset reflects questions that do not apply to non-employed individuals. Missing explanatory information can still affect the composition of smaller model-specific samples.
 
 ```{python}
 #| label: tbl-data-missingness
@@ -214,82 +191,7 @@ display(quality_table.style.hide(axis="index").format({
 }))
 ```
 
-As shown in @tbl-data-missingness, the high missingness of occupation and satisfaction in the full dataset partly reflects survey eligibility. Restricting the sample to employed respondents with valid outcome and occupation information resolves the immediate analytical requirement, but may introduce selection bias. Missing explanatory variables remain available as missing values until the relevant analysis defines its eligibility criteria. This avoids unnecessarily discarding observations from unrelated analyses.
-
-The resulting sample supports occupational comparisons, but occupation alone cannot establish whether financial circumstances account for differences in satisfaction. The supplementary income measures address this additional dimension.
-
-### Supplementary income and financial transformations
-
-The supplementary income files enrich the survey with objective financial measures. Personal income is matched by respondent and year; household income is matched by household and year. Unique source keys and row-count preservation are checked during each merge. The principal financial measures and their source definitions are listed in @tbl-income-variables.
-
-| Harmonised variable | Source or construction |
-|---|---|
-| `WORK_INCOME_NOMINAL` | `iwyni`, reported work-income measure |
-| `EMPLOYMENT_INCOME` | `iempyni`, employment income |
-| `SELF_EMPLOYMENT_INCOME` | `iindyni`, self-employment income |
-| `EMPLOYMENT_INCOME_IMPUTED` / `SELF_EMPLOYMENT_INCOME_IMPUTED` | `impempyn` / `impindyn`, supplied imputation indicators |
-| `HOUSEHOLD_NET_INCOME` | `ihtyni`, household net income |
-| `HOUSEHOLD_DISPOSABLE_INCOME` | `idispyi`, household disposable income |
-| `CPI_2020` | `cpi2020`, consumer price index (2020 = 100) |
-| `HOUSEHOLD_EQUIVALENCE_SCALE` | `eqoecd`, household equivalence scale |
-| `SHP_COHORT` | `filter24` or `filter`, survey cohort indicator |
-
-: Supplementary source variables used in the financial investigation. {#tbl-income-variables}
-
-Nominal amounts are expressed in constant 2020 Swiss francs using the annual CPI:
-
-$$
-Y^{real}_{it}=Y^{nominal}_{it}\frac{100}{CPI_t}.
-$$
-
-Disposable household income is additionally divided by the supplied equivalence scale to account for household composition. The resulting measure is an indicator of household financial resources, not an individual's wage. The preparation retains zero income, a zero-income indicator and a `log1p` transformation. The principal regression subsequently uses a separate zero-income indicator and a logarithm of positive real work income relative to CHF 50,000; household income is transformed using `log1p`. This distinction preserves the interpretation of zero income and reduces the influence of highly skewed amounts.
-
-An important limitation emerged during exploratory validation: recorded zero total work income sometimes coincides with positive employment or self-employment components, especially in earlier waves. The available evidence does not establish that the components can safely replace the supplied total. Accordingly, the original measure is retained, its limitations are investigated through alternative specifications excluding income, restricting the period and restricting to positive income, and income changes are not used in the principal longitudinal regressions. Annual income measures may also refer to a reporting period preceding the interview rather than the calendar year itself, limiting precise alignment with economic events.
-
-Financial transformations improve comparability across years and households. A similar need for interpretable comparisons motivates the construction of indicators for employment conditions and individual characteristics.
-
-### Derived characteristics
-
-The preparation creates interpretable analytical indicators while preserving the source measurements. Missing source responses remain missing in the corresponding derived indicators. @tbl-derived-characteristics documents the main definitions used in the exploratory and statistical analyses.
-
-| Derived characteristic | Definition |
-|---|---|
-| `AGE_GROUP` | Under 25, 25–34, 35–44, 45–54, 55–64 and 65+ |
-| Centred age and squared age | Continuous age transformations for nonlinear specifications |
-| `HIGH_JOB_INSECURITY` | Insecurity category 3 or 4 |
-| `LONG_WORK_HOURS` | Actual weekly working hours exceeding 48 |
-| `VARIABLE_WORK_HOURS` | Raw actual-hours code −5; numerical hours receive code 0 |
-| `EMPLOYER_VARIABLE_HOURS` | Schedule category 3 |
-| `EMPLOYEE_VARIABLE_HOURS` | Schedule category 4 |
-| `CONTRACT_TYPE` | Permanent, fixed-term or self-employed |
-| `COMMUTE_MINUTES` | Daily commuting time, 0 for respondents working at home |
-| `HEALTH_SCORE` | Self-rated health, 1 (not well at all) to 5 (very well) |
-| `SUPERVISES_IND`, `WORK_STRESS_IND`, `FULL_TIME_IND` | Binary indicators (1 = yes) |
-| `MAIN_ACTIVITY_WORK` | Household-reported main activity is paid work; used for a robustness check |
-| Low satisfaction (EDA) | Satisfaction scores 0–5 |
-| High satisfaction (EDA) | Satisfaction scores 8–10 |
-
-: Derived characteristics and descriptive thresholds. {#tbl-derived-characteristics}
-
-The low- and high-satisfaction thresholds are descriptive analytical conventions, not clinically or externally validated cut-offs. The original 0–10 measure remains the principal outcome.
-
-The measures defined so far describe the circumstances of respondents in individual survey years. However, comparing different respondents cannot establish whether a change in average satisfaction reflects changes experienced by the same people. The panel structure allows that distinction to be investigated explicitly.
-
-## Longitudinal construction and analytical samples
-
-### Consecutive-year observations
-
-A change between two survey records is not necessarily an annual change. The full dataset is sorted by individual and survey year, previous observations are identified using respondent-level lags, and a transition is retained only when the year gap equals one.
-
-For an individual $i$ observed in consecutive years $t-1$ and $t$, the annual satisfaction change is defined as:
-
-$$
-\Delta JS_{it}=JS_{it}-JS_{i,t-1}.
-$$
-
-The same approach constructs changes in working hours, perceived unemployment risk and work-life conflict when both endpoint values are available. Occupational and other categorical transitions are identified by comparing the two recorded categories. The longitudinal sample requires employment, valid occupation and valid job satisfaction in both years. A transition ending in 2020 therefore represents the comparison between 2019 and 2020; a transition ending in 2021 compares 2020 and 2021.
-
-Eligibility and change calculations are verified against the prepared datasets during rendering. These checks do not alter the exported data; the full implementation remains accessible in the report source and preparation notebook.
+The employed sample requires current employment and valid occupation and job satisfaction. Removing two observations with missing age and one with missing sex produces the demographic analysis sample. The longitudinal sample separately requires eligible employment, occupation and satisfaction in consecutive years for the same person. Annual change is current satisfaction minus previous-year satisfaction; a transition ending in 2020 therefore compares 2019 with 2020.
 
 ```{python}
 #| label: sample-eligibility-checks
@@ -316,10 +218,6 @@ assert np.allclose(longitudinal_sample["DELTA_JOB_SATISFACTION"],
                    longitudinal_sample["JOB_SATISFACTION"]
                    - longitudinal_sample["LAG_JOB_SATISFACTION"])
 ```
-
-### Sample selection
-
-The full dataset preserves the survey population. The employed sample restricts that population to valid job satisfaction and occupation observations with current working status equal to one. Removing two observations with missing age and one with missing sex produces the demographic analysis sample. The longitudinal sample is constructed separately from the full dataset using the two-year eligibility conditions; it is a subset of current-year employed observations, not necessarily a subset of the demographic analysis sample.
 
 ```{python}
 #| label: fig-sample-construction
@@ -351,17 +249,13 @@ with plt.rc_context({"font.family": "sans-serif", "font.sans-serif": ["Arial", "
     plt.show()
 ```
 
-As illustrated in @fig-sample-construction, sample construction serves different analytical purposes. The longitudinal sample contains 93,444 transitions from 16,079 individuals and covers 2005–2024. Its smaller size reflects the requirement for consecutive participation and valid employment information in both years, not solely missing responses. Individuals who enter or leave employment are therefore not represented in the principal within-person comparisons.
+The 93,444 annual transitions represent 16,079 individuals, some contributing multiple transitions. They exclude individuals entering or leaving eligible employment between the two years, a limitation when interpreting the experience of crises. All ten occupational groups are retained in shared datasets and the main pooled models. The Armed Forces category (131 employed observations from 51 individuals) is excluded from specified civilian longitudinal and event comparisons; the adjusted occupation–period model retains it with a constant occupational coefficient.
 
-The Armed Forces category (ISCO 0) contains only 131 observations from 51 individuals in the broader employed analysis. Its small size and distinctive institutional employment conditions make comparisons with the nine civilian occupational groups potentially unstable. These records remain in the prepared datasets and overall descriptive summaries but are excluded from principal civilian occupational regressions. The longitudinal statistical models additionally require civilian occupation at both endpoints. This preserves the original survey information without allowing a sparsely represented group to determine occupational comparisons.
+The principal regressions use their defined common estimation sample where appropriate. For satisfaction profiles, complete answers to the four core facets are required instead of imposing complete responses to every variable.
 
-Having established which respondents enter each analysis, a further question concerns how representative those observations are. The survey weights address aspects of unequal representation, whereas the longitudinal eligibility rules address comparability between consecutive observations. These are distinct methodological concerns.
+## Survey weights and limitations
 
-## Survey weights, quality and comparability
-
-### Weight construction and interpretation
-
-The annual individual cross-sectional weights (`WIyyCSS`) are matched by respondent and survey year and retained in three forms: raw weight, cleaned positive weight and a validity indicator. Invalid weights are not used for weighted calculations, but their observations remain available for unweighted analysis.
+Annual cross-sectional weights adjust for aspects of unequal survey representation. Valid positive weights cover 121,547 employed observations (97.42%).
 
 ```{python}
 #| label: tbl-weight-coverage
@@ -380,20 +274,6 @@ display(weight_coverage.style.hide(axis="index").format({
 }))
 ```
 
-As shown in @tbl-weight-coverage, of the employed sample, 121,547 observations (97.42%) have valid weights. To distinguish the effect of restricting the sample from the effect of weighting, the EDA compares the unweighted full employed sample, the unweighted valid-weight subset and weighted estimates for that same subset. In the pooled weighted regression sensitivity analysis, weights are normalised within each survey year to have mean one; the comparison uses the same valid-weight observations for both weighted and unweighted models.
+Weighted and unweighted descriptive results are compared, including the same valid-weight subset where appropriate. The weighted M4 sensitivity model divides weights by their mean within each eligible survey year. These are cross-sectional weights, not weights for longitudinal changes; they do not fully account for survey design, continued employment or selective participation. Respondent-clustered standard errors in the regressions address repeated observations from the same person, a separate concern.
 
-These calculations provide complementary evidence about the sensitivity of findings to sample representation. They do not fully implement the complex survey design and should not be interpreted as definitive population estimates. Annual cross-sectional weights are not used as longitudinal weights: consecutive participation and continued employment generate additional selection mechanisms. Respondent-clustered standard errors address dependence among repeated observations, a separate issue from survey weighting.
-
-### Sample composition and measurement limitations
-
-Refreshment samples, non-response and attrition can change the composition of the observed population over time. The longitudinal sample mitigates changing membership for specific comparisons but cannot eliminate selection associated with continued employment and participation. It also does not identify the experiences of workers who lose employment and consequently become ineligible for job satisfaction questions.
-
-The harmonised variables are checked against available source codes and metadata, but common coding does not guarantee identical interpretation across respondents or survey waves. Household activity, region of residence and subjective employment risk must be interpreted according to their measurement definitions. Survey interviews and income reporting periods do not necessarily coincide with the exact timing of economic disruptions. Consequently, event-year comparisons describe changes around historically meaningful periods rather than causal event effects.
-
-## Reproducibility and preparation code
-
-The complete preparation pipeline, including raw-file loading, variable selection, cleaning functions, merging, financial transformations, longitudinal construction, survey weights and CSV validation, is available in `01_data_preparation.ipynb`. It is part of the supporting source submission, alongside the exploratory and statistical notebooks. Selected cleaning and sample-construction checks are reproduced in this report; rerunning the report does not require access to raw data once the four prepared files have been generated locally.
-
-The preparation notebook verifies row counts, identifier uniqueness, valid ranges, preservation of missing values and consistency between exported CSV files and the prepared datasets. No respondent-level records are displayed in this report. The subsequent analyses use the prepared samples without modifying the source datasets.
-
-These decisions establish the basis for the exploratory investigation. Before interpreting adjusted statistical relationships, the following chapter examines the distribution of satisfaction, differences between groups, the characteristics of employment and the extent to which aggregate developments reflect changes in the individuals observed.
+The complete reproducible preparation pipeline and detailed checks are available in `01_data_preparation.ipynb`. With the samples established, the exploratory analysis can examine satisfaction levels, differences between workers and changes over time while recognising the limits of survey measurement and sample composition.
